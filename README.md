@@ -76,6 +76,10 @@ while QuietHUD has the bars faded (purple to pink with the Default look). `/wbar
 on the name; a profile keeps which bars show, where they sit and how big they are. `/wbars profile <name>` from a macro.
 Not in a fight.
 
+**Proc light** (`/wbars`, a box, off): while Revelation (the Forever weapon enchant's buff, 1323392) is on you, the buttons
+of the spells worth spending it on pulse (a warlock's Shadow Bolt; other casters' direct nukes by the old game's names). If
+the game hides the buff in a fight, the lights stay until its own end time or the fight's end. `Proc.lua`.
+
 **Panic flash** (`/wbars`, a box, on): in a fight under 30% health the buttons of your escape spells pulse (every class's,
 a Healthstone and healing potions too, also in a macro). The game keeps your health hidden in a fight, so the 30% is the
 game's own step curve, the way QuietHUD's Low health works.
@@ -140,7 +144,7 @@ is not faded. Pixel shift moves the bars. WackyBars has no fade settings of its 
     Caps bars and the Focus keys, each with the `/wbars` word that sets its keys under the box.
   - **Looks:** Look, Bar art, staggered rows, show the modifier in labels (`sQ`, `cQ`, `aQ`, `h1`; off by default, your
     pick), then the movement keys together: which keys (Key Bindings, WASD, ESDF), Arrows, Movement keys as icons.
-  - **Extras:** Panic flash, Ready shine, Interrupt nudge, Profiles, Fill empty pet slots.
+  - **Extras:** Panic flash, Proc light, Ready shine, Interrupt nudge, Profiles, Fill empty pet slots.
   - A feature file puts its box on a tab with `tab`, `group` (the heading), `hint` (a grey line under it) and `last` on
     its `wb.optionRows` row; a row that names no tab lands on Extras.
   Switching Caps, the edges, the wheel click or the stagger on or off leaves the other keys where they are on the

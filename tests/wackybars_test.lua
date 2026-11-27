@@ -1741,6 +1741,118 @@ do
 	M.fire("PLAYER_REGEN_ENABLED")
 end
 
+-- Proc light (Proc.lua, his "you can do the thing where it lights up the things i should cast when it procs to"): while
+-- Revelation (buff 1323392) is on you, the buttons of the spells to spend it on pulse; off unless its /wbars box is ticked.
+do
+	local info, spells = {}, { [686] = "Shadow Bolt", [17926] = "Death Coil" }
+	rawset(_G, "GetActionInfo", function(slot) local i = info[slot] if i then return i[1], i[2], i[3] end end)
+	C_Spell.GetSpellName = function(id) return spells[id] end
+	local aura
+	rawset(_G, "C_UnitAuras", { GetPlayerAuraBySpellID = function(id) if id == 1323392 then return aura end end })
+	local picked, seen = {}, {}
+	for _, v in ipairs(M.frames) do
+		if rawget(v, "wb") and v.__shown and v.wb.bar.frame.__shown and #picked < 2 then
+			local kind, slot = v:GetAction()
+			if kind == "action" and type(slot) == "number" and not seen[slot] then
+				seen[slot] = true
+				picked[#picked + 1] = v
+			end
+		end
+	end
+	local A, B = picked[1], picked[2]
+	local function slotOf(b) return select(2, b:GetAction()) end
+	info[slotOf(A)], info[slotOf(B)] = { "spell", 686 }, { "spell", 17926 }
+	local function lit(b)
+		for _, o in ipairs(M.frames) do
+			if rawget(o, "wbProc") and o.__parent == b and o.__shown then
+				for _, t in ipairs(M.frames) do
+					if t.__kind == "CreateTexture" and t.__parent == o then
+						local g = groupOf(t)
+						return g and g.__playing and true or false, t, g
+					end
+				end
+			end
+		end
+		return false
+	end
+	local function listening(e)
+		for _, o in ipairs(M.frames) do if o.__events[e] and o.__scripts.OnEvent then return true end end
+		return false
+	end
+	local label = "Proc light (Revelation up: the spells to spend it on pulse)"
+	local function box()
+		local opts = _G.WackyBarsOptions
+		if not opts.__shown then SlashCmdList.WACKYBARS("") end
+		for _, o in ipairs(M.frames) do
+			if M.inOptions(o) and o.__text == label then return o.__points[1][2] end
+		end
+	end
+	check("Proc light: two buttons to try it on", B ~= nil)
+	aura = { spellId = 1323392 }
+	M.fire("UNIT_AURA", "player")
+	check("... off by default: your buffs aren't listened to, nothing lights", DB.procLight == nil
+		and not listening("UNIT_AURA") and not lit(A))
+	local b = box()
+	check("... its box sits on the Extras tab", b ~= nil)
+	b.__scripts.OnClick(b)
+	check("ticked: your buffs are listened to, Revelation already up lights Shadow Bolt, not Death Coil",
+		DB.procLight == true and listening("UNIT_AURA") and lit(A) and not lit(B))
+	local _, tex, g = lit(A)
+	check("... the game's spell highlight at full strength, looping, tinted with the bar's gradient",
+		tex.__blend == "ADD" and g.__loop == "REPEAT" and g.__anims[1].__to == 1 and tex.__grad)
+	info[slotOf(B)] = { "spell", 686 }
+	local before = #M.timers
+	M.fire("ACTIONBAR_SLOT_CHANGED", slotOf(B))
+	check("a slot change while it's up: read again a frame later", #M.timers == before + 1)
+	M.flushTimers()
+	check("... the second button now holds Shadow Bolt: it lights too", lit(B))
+	-- (a buff the game hides: it says so, and the lookup returns nothing at all, RequiresNonSecretAura)
+	local hiddenNow = true
+	rawset(_G, "C_Secrets", { ShouldSpellAuraBeSecret = function() return hiddenNow end })
+	local saved = aura
+	aura = nil
+	M.fire("UNIT_AURA", "player")
+	check("a hidden buff (no values at all, in a fight): the lights stay", lit(A) and lit(B))
+	M.fire("PLAYER_REGEN_ENABLED")
+	check("... still hidden at the fight's end: they stay", lit(A))
+	hiddenNow = false
+	aura = saved
+	M.fire("PLAYER_REGEN_ENABLED")
+	check("... the fight is over and the buff is readable, still up: they stay", lit(A) and lit(B))
+	aura = nil
+	M.fire("UNIT_AURA", "target")
+	check("another unit's buffs: nothing", lit(A))
+	M.fire("UNIT_AURA", "player")
+	local procEvents
+	for _, o in ipairs(M.frames) do if o.__events.UNIT_AURA and o.__scripts.OnEvent then procEvents = o end end
+	check("Revelation spent: both stop, its slot changes aren't listened to", not lit(A) and not lit(B)
+		and procEvents and not procEvents.__events.ACTIONBAR_SLOT_CHANGED)
+	aura = { spellId = 1323392 }
+	M.fire("UNIT_AURA", "player")
+	check("the next proc: Shadow Bolt lights again", lit(A) and lit(B))
+	local now = GetTime()
+	aura = { spellId = 1323392, expirationTime = now + 15 }
+	M.fire("UNIT_AURA", "player")
+	hiddenNow = true
+	aura = nil
+	M.fire("UNIT_AURA", "player")
+	check("hidden while up, with its end time known: still lit", lit(A))
+	local realTime = GetTime
+	rawset(_G, "GetTime", function() return now + 16 end)
+	M.flushTimers()
+	check("... its 15 s run out while hidden: the timer at its end turns it off", not lit(A) and not lit(B))
+	rawset(_G, "GetTime", realTime)
+	hiddenNow = false
+	aura = { spellId = 1323392 }
+	M.fire("UNIT_AURA", "player")
+	b = box()
+	b.__scripts.OnClick(b)
+	check("unticked: everything stops, your buffs aren't listened to", DB.procLight == nil and not lit(A)
+		and not listening("UNIT_AURA"))
+	SlashCmdList.WACKYBARS("")
+	aura = nil
+end
+
 -- Your keys on Warlock HUD's icons (WhudKeys.lua, his "just like a wackybar thing that overlays the keys their to"): each icon
 -- whose picture is on one of your keys shows that key; Warlock HUD itself is left as it is.
 do
