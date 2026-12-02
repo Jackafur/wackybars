@@ -35,7 +35,9 @@ Your keys as action bars, placed like the keys (redesigned Nov 10). Shown by def
   `/wbars capskey KEY` names another. With the box ticked the Caps button leaves the plain keyboard bar when its key is the key held (his: Page Up on both);
   with another key held (CAPSLOCK, or one you named) it stays, with its own key (since Dec 1). Who a twin casts
   on is the button's `unit`, written by one state check of the game's (`[@focus,exists]`); the keys are override bindings
-  set and cleared by a secure snippet, so it works in a fight. Released in 0.6.0 (Nov 26), not seen in game before that.
+  set and cleared by a secure snippet, so it works in a fight. Switching to another window while holding the Caps key can
+  leave it held, and then every key casts on your focus: press it once more. Released in 0.6.0 (Nov 26), not seen in game
+  before that.
 - **Focus keys (Hold.lua, Nov 26; his "so annoying have to set it to a bar"):** box in `/wbars`, off by default. `[` sets
   your focus (what your mouse is over, else your target) and `]` clears it, through two hidden buttons that run the game's
   `/focus` and `/clearfocus`, so no macro and no bar button. `[` and `]` are what his wheel tilts send; `/wbars focuskeys
