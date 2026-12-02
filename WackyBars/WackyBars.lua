@@ -319,8 +319,12 @@ local function spotGone(S, bar)
 	if not DB then return false end
 	return (DB.noEdges and (S.name == "Edge1" or S.name == "Edge2")) or (DB.noWheel and S.name == "Wheel")
 		or (S.name == "Caps" and DB.noCaps and bar and bar.layerIndex and DB.noCaps[LAYERS[bar.layerIndex].id])
-		-- (with the Caps bars on, Caps is the key you hold: its own button on the plain keyboard bar goes; Hold.lua)
-		or (S.name == "Caps" and DB.capsHold and not DB.capsKey and bar and bar.id == "Plain") or false
+		-- (with the Caps bars on, the Caps button on the plain keyboard bar goes when its key is the key you hold, as on his
+		-- keyboard: Page Up on both. Its own key, \ unless you gave it another, stays when the key held is another one, such
+		-- as CAPSLOCK; audit Nov 29. The key held as Hold.lua's capsKey() says: one named, else the button's, else CAPSLOCK)
+		or (S.name == "Caps" and DB.capsHold and bar and bar.id == "Plain"
+			and (DB.capsKey or (type(DB.keys.PlainCaps) == "string" and DB.keys.PlainCaps) or "CAPSLOCK")
+				== (DB.keys.PlainCaps == nil and S.key or DB.keys.PlainCaps)) or false
 end
 local function active(b)
 	return (b.wb.slot ~= nil or b.wb.pet ~= nil) and barOn(b.wb.bar) and not hiddenButton(b) and not spotGone(b.wb.spot, b.wb.bar)

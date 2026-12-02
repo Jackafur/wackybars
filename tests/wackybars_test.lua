@@ -2425,6 +2425,15 @@ do -- The Caps bars (Hold.lua; his ask, Nov 26): hold Caps and each plain key pr
 	SlashCmdList.WACKYBARS("status")
 	check("no key on the Caps button: the Caps key itself", overrides.CAPSLOCK and overrides.CAPSLOCK.click == "WackyBarsCapsHold"
 		and holds("CTRL-CAPSLOCK"))
+	-- (the Caps button's own key, \ by default, is not the key held then: the button stays, with its key; audit Nov 29,
+	-- finding 8)
+	local bsWas = binds["\\"]
+	binds["\\"] = nil
+	M.fire("UPDATE_BINDINGS")
+	check("... and the Caps button stays on the plain bar, \\ still pressing it (only the key held leaves)",
+		_G.WackyBarsPlainCaps.__shown and overrides["\\"] and overrides["\\"].click == "WackyBarsPlainCaps")
+	binds["\\"] = bsWas
+	M.fire("UPDATE_BINDINGS")
 	DB.capsHold = nil
 	DB.keys.PlainCaps = capsWas
 	DB.off.Shift, DB.off.Ctrl, DB.off.Alt = unpack(copyOff, 1, 3)
