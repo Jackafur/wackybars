@@ -56,7 +56,7 @@ check("the plain keyboard and the plain mouse show; Hypershift is on, shown only
 check("the Shift, Ctrl and Alt copies are off (mouse over ones too)", DB.off.Shift and DB.off.Ctrl and DB.off.Alt and DB.off.MouseShift
 	and DB.off.MouseCtrl and DB.off.MouseAlt and not _G.WackyBarsShift:IsShown())
 check("WackyBars' own mouse over, fight, Lite and game bar settings are gone", DB.mouseover == nil and DB.combatHide == nil
-	and DB.hideGame == nil and DB.lite == nil and DB.v == 2)
+	and DB.hideGame == nil and DB.lite == nil and DB.v >= 2)
 check("spare slots and keys of buttons that no longer exist are dropped", DB.spare.PlainBlank1 == nil
 	and DB.spare.MousePlainWheelUp == nil and DB.keys.PlainBlank1 == nil)
 check("a kept button keeps its filled spare slot; your places stay", DB.spare.PlainCaps == 15 and DB.pos.Plain[3] == 1029)
@@ -65,6 +65,7 @@ check("the old one size becomes each bar's size", DB.scale == nil and DB.sizes.P
 check("Hypershift side 1 shows your Bar 8 slot (178)", _G.WackyBarsMouseHyperSide1.__attrs.action == 178)
 check("the game's action bars are tucked away", _G.MainActionBar:GetParent() ~= UIParent and _G.MultiBar7:GetParent() ~= UIParent)
 check("saved settings from before keep their Shift and Ctrl hold (not turned off)", DB.modsAlways == nil)
+check("... and their Hypershift hold (End taken, the bar only while held)", DB.hyperAlways == nil)
 -- you switch the Shift copy on; the next load keeps it
 DB.off.Shift = nil
 M.fire("ADDON_LOADED", "WackyBars")
@@ -74,6 +75,16 @@ WackyBarsCharDB = nil
 M.fire("ADDON_LOADED", "WackyBars")
 check("a new install: Shift and Ctrl bars always shown, Alt not held", WackyBarsCharDB.modsAlways == true
 	and not WackyBarsCharDB.altHeld)
+check("... and the Hypershift hold off (his Naga's End, audit Nov 29): the bar always shown, End not taken",
+	WackyBarsCharDB.hyperAlways == true and not WackyBarsCharDB.hyperEnd)
+-- a setting saved before Dec 1 with the Hypershift box unticked: it took End then, so it keeps End (once, at the first load)
+WackyBarsCharDB = { v = 2, hyperAlways = true }
+M.fire("ADDON_LOADED", "WackyBars")
+check("a save from before with the Hypershift box unticked keeps End held", WackyBarsCharDB.hyperEnd == true
+	and WackyBarsCharDB.v == 3)
+WackyBarsCharDB.hyperEnd = nil -- (the box clicked since)
+M.fire("ADDON_LOADED", "WackyBars")
+check("... once only: clicked since, it stays as clicked", WackyBarsCharDB.hyperEnd == nil)
 check("saved bindings never written", written == 0)
 check("no Lua errors", #M.errors == 0)
 for _, e in ipairs(M.errors) do out(e) end

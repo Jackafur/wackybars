@@ -18,9 +18,12 @@ Your keys as action bars, placed like the keys (redesigned Nov 10). Shown by def
   hypershift held"; WoW under Wine can't see F14 or F13). While End is down, side 1 to 12, E1, E2 and the wheel click
   press the Hypershift bar's buttons at the same spots (a game bar slot through the game's own command, a spare slot by
   clicking the button, a hidden spot does nothing); let go, they are the plain keys again. Secure snippet, so it works in
-  a fight. Box in `/wbars`, ticked by default: the Hypershift bar shows only while End is held, at
-  QuietHUD's opacity (it fades with the Action Bar 8 row like before). On green or red (no F14) untick it to keep the bar on screen. Edit
-  keys and Move bars show it. Alt-tabbing out while holding it can leave it held: press it once more.
+  a fight. Box in `/wbars`, off for a new install (Dec 1: his own setup sits behind a box that is off by default):
+  ticked, End is taken for this and the Hypershift bar shows only while End is held, at QuietHUD's opacity (it fades
+  with the Action Bar 8 row like before); unticked, End is not taken and the bar stays on screen. Saved settings keep
+  theirs: a box ticked stays ticked, and one unticked before Dec 1 keeps End held as before until the box is clicked. On
+  green or red (no F14) untick it. Edit keys and Move bars show it. Alt-tabbing out while holding it can leave it held:
+  press it once more.
 - **Caps bars (Hold.lua, Nov 26; his "i wish there was another modifier key", after a focus target video):** box in `/wbars`,
   off by default: "Caps bars: hold Caps and your keys cast on your focus". The game knows only Shift, Ctrl and Alt, and his
   are all taken, so this modifier is made in the addon. While the Caps key is held, every plain key that fires a bar slot
@@ -39,7 +42,7 @@ Your keys as action bars, placed like the keys (redesigned Nov 10). Shown by def
   Target key. Released in 0.6.0 (Nov 26), not seen in game before that.
 - **Shift and Ctrl bars while held** (his ask, Nov 12): with a Shift or Ctrl copy switched on, its keyboard and mouse bars
   show only while you hold that key (the game's state driver, `[mod:shift]` / `[mod:ctrl]`, so in a fight too), at
-  QuietHUD's opacity for their rows. Second box in `/wbars`, ticked by default; untick it to keep them on screen. Cost: the
+  QuietHUD's opacity for their rows. Second box in `/wbars`, off for a new install (Nov 24), saved settings keep theirs; unticked, they stay on screen. Cost: the
   game's driver checks one condition per copy that is on every 0.2 s (it runs anyway for the game's bars).
 
 **Off by default, a box each:** Shift, Ctrl and Alt copies of the keyboard and the mouse bars (the plan is married

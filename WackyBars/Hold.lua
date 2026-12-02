@@ -2,11 +2,13 @@
 -- you hold it, and the side buttons, edges and wheel click send their plain keys. xremap turns that key (F14, which WoW under
 -- Wine can't see, like F13) into End in games (~/.config/xremap/config.yml, "games hypershift held"). While End is down,
 -- the plain mouse keys press the Hypershift bar's buttons: side 1 does what Hypershift side 1 shows, E1 and E2 and the wheel
--- click do the Hypershift bar's E1, E2 and M. Let go, they are the plain ones again. With the box in /wbars ticked (the
--- default) the Hypershift bar shows only while End is held. QuietHUD fades it with the Action Bar 8 row as always, so it
--- comes up at QuietHUD's opacity (his ask, Nov 12: "follows qhuds transparency").
--- On the green and red profiles the mouse never sends End, so nothing here happens; untick the box there to keep the
--- Hypershift bar on screen as before.
+-- click do the Hypershift bar's E1, E2 and M. Let go, they are the plain ones again. All of it only with the box in /wbars
+-- ticked, and then the Hypershift bar shows only while End is held. QuietHUD fades it with the Action Bar 8 row as always, so
+-- it comes up at QuietHUD's opacity (his ask, Nov 12: "follows qhuds transparency").
+-- The box is off for a new install (Dec 1, audit Nov 29: his rule that his own setup sits behind a box that is off by
+-- default): End stays theirs and the Hypershift bar stays on screen. Saved settings keep theirs: ticked, the hold; unticked
+-- before Dec 1, End still taken and the bar on screen (hyperEnd, WackyBars.lua) until the box is clicked.
+-- On the green and red profiles the mouse never sends End: untick the box there, End stays free and the bar on screen.
 -- In a fight too: the held key presses a secure button whose snippet sets and clears the keys (the game's override bindings,
 -- never your saved ones) and shows and hides the bar; WackyBars only fills in its table out of a fight (after each apply).
 -- What each key does while held: a button showing a game bar's slot or a pet slot fires that bar's own command (paging,
@@ -72,7 +74,8 @@ local function fill()
 	ClearOverrideBindings(hold)
 	hold:SetAttribute("held", nil)
 	local n = 0
-	if DB and hyper and mouse and wb.barOn(hyper) then
+	-- (End only with the box ticked, or kept from a setting saved before Dec 1 with it unticked)
+	if DB and hyper and mouse and wb.barOn(hyper) and (not DB.hyperAlways or DB.hyperEnd) then
 		local keyOf = {}
 		for _, b in ipairs(mouse.buttons) do keyOf[b.wb.spot.name] = b.wb.spot.key end
 		for _, b in ipairs(hyper.buttons) do
@@ -118,7 +121,7 @@ wb.optionRows[#wb.optionRows + 1] = {
 	label = "Hypershift bar only while you hold Hypershift (Naga blue profile)",
 	tab = "held", group = "Bars that show only while you hold a key",
 	get = function() local DB = wb.db() return DB and not DB.hyperAlways end,
-	set = function(v) wb.db().hyperAlways = (not v) or nil end,
+	set = function(v) local DB = wb.db() DB.hyperAlways, DB.hyperEnd = (not v) or nil, nil end,
 }
 
 -- Shift and Ctrl: the copy bars of each, on a state driver while the box is ticked (out of a fight, after each apply and

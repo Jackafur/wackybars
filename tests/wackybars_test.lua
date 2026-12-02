@@ -2183,15 +2183,30 @@ do -- Hypershift while held (Hold.lua; his ask, Nov 12): End (xremap's stand-in 
 	check("a Hypershift spot you hid: its side key does nothing while held", overrides.F2 and overrides.F2.click == "WackyBarsNone")
 	press(false)
 	DB.hidden.MouseHyperSide2 = nil
-	DB.hyperAlways = true
+	-- (the box: his Naga blue profile's hold, off for a new install since Dec 1; audit Nov 29, finding 3)
+	local hyperRow
+	for _, r in ipairs(wbNs.wb.optionRows) do if r.label:find("^Hypershift bar only while") then hyperRow = r end end
+	hyperRow.set(false)
 	SlashCmdList.WACKYBARS("status")
-	check("box unticked: the bar stays on screen", bar.__shown)
+	check("box unticked: the bar stays on screen and End is not taken (the side keys stay their own)", bar.__shown
+		and overrides.END == nil and hold.__attrs.count == 0 and not hyperRow.get())
+	DB.hyperEnd = true -- (a setting saved before Dec 1 with the box unticked: End was taken then, and it keeps that)
+	SlashCmdList.WACKYBARS("status")
+	check("a setting saved before with the box unticked keeps End: the bar on screen", bar.__shown
+		and overrides.END and overrides.END.click == "WackyBarsHyperHold")
 	press(true)
 	check("... and End still turns the side keys into Hypershift's", overrides.F1 and overrides.F1.cmd == "MULTIACTIONBAR7BUTTON10"
 		and bar.__shown)
 	press(false)
 	check("... let go: still shown", bar.__shown)
-	DB.hyperAlways = nil
+	hyperRow.set(true)
+	SlashCmdList.WACKYBARS("status")
+	check("ticking the box: the whole hold, End taken, the bar only while held", hyperRow.get() and DB.hyperAlways == nil
+		and DB.hyperEnd == nil and overrides.END and overrides.END.click == "WackyBarsHyperHold" and not bar.__shown)
+	hyperRow.set(false)
+	SlashCmdList.WACKYBARS("status")
+	check("... unticked again: End is free (the old way is gone once the box is clicked)", overrides.END == nil and bar.__shown)
+	hyperRow.set(true)
 	DB.off.MouseHyper = true
 	SlashCmdList.WACKYBARS("status")
 	check("Hypershift bar off: End is not taken", overrides.END == nil and hold.__attrs.count == 0)

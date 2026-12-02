@@ -2627,7 +2627,9 @@ local function onEvent(_, event, arg)
 		-- (a new install or character: Shift and Ctrl bars always shown, the plain way; showing them only while held is his rule,
 		-- a box in the options, Hold.lua. Nov 24: "i dont want my weird alt, ctrl, shift rules messing with them". Saved
 		-- settings from before keep what they had.)
-		if fresh then DB.modsAlways = true end
+		-- (the Hypershift hold too, his Naga blue profile's End, since Dec 1: a new install keeps its End key and sees the
+		-- Hypershift bar all the time; audit Nov 29)
+		if fresh then DB.modsAlways, DB.hyperAlways = true, true end
 		DB.noPeek = nil -- (the Alt boxes, Nov 10, moved to QuietHUD's Show with Alt column the same day)
 		for _, k in ipairs({ "keys", "spare", "pos", "off", "hidden", "sizes" }) do
 			if type(DB[k]) ~= "table" then DB[k] = {} end
@@ -2644,6 +2646,12 @@ local function onEvent(_, event, arg)
 			for _, bar in ipairs(wbBars) do DB.off[bar.id] = (not DEFAULT_ON[bar.id]) or nil end
 			DB.mouseover, DB.combatHide, DB.moved, DB.lite, DB.hideGame = nil, nil, nil, nil, nil
 			DB.v = 2
+		end
+		-- Once, Dec 1: the Hypershift box switches the whole hold now, End too (Hold.lua). A setting saved with it unticked took
+		-- End before, so it keeps End (hyperEnd) until the box is clicked.
+		if DB.v < 3 then
+			if not fresh and DB.hyperAlways then DB.hyperEnd = true end
+			DB.v = 3
 		end
 		-- Every load: the spare slots, keys and hidden marks of buttons that no longer exist go (a spell in such a slot
 		-- would otherwise keep it for nothing).
