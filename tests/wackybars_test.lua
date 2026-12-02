@@ -2365,6 +2365,30 @@ do -- The Caps bars (Hold.lua; his ask, Nov 26): hold Caps and each plain key pr
 	check("... and the key does not hide them there", K.__shown and MK.__shown)
 	WackyBars_ToggleMove()
 	check("... done: hidden again", not K.__shown and not MK.__shown)
+	-- Edit keys on a Caps bar button (audit Nov 29, finding 1): a twin takes no key. Before, the key was saved as the twin's own
+	-- and the next apply threw (a twin has no key to clear), then at every login; its own plain key left the plain button.
+	WackyBars_ToggleEdit()
+	rawset(_G.WackyBarsCapsQ, "IsMouseOver", function() return true end)
+	edit.__scripts.OnUpdate(edit)
+	local errs, yWas, yOver = #M.errors, DB.keys.PlainY, overrides.Y and overrides.Y.click
+	local okKey = pcall(edit.__scripts.OnKeyDown, edit, "K")
+	local okWheel = pcall(edit.__scripts.OnMouseWheel, edit, 1)
+	rawset(_G.WackyBarsCapsQ, "IsMouseOver", function() return false end)
+	rawset(_G.WackyBarsCapsY, "IsMouseOver", function() return true end)
+	edit.__scripts.OnUpdate(edit)
+	local okY = pcall(edit.__scripts.OnKeyDown, edit, "Y")
+	check("Edit keys: a key or the wheel on a Caps bar button is refused (it follows its plain key), nothing breaks",
+		okKey and okWheel and okY and #M.errors == errs and DB.keys.CapsQ == nil and DB.keys.CapsY == nil
+		and overrides.K == nil and overrides.MOUSEWHEELUP == nil)
+	check("... its plain key stays on the plain button", DB.keys.PlainY == yWas and (overrides.Y and overrides.Y.click) == yOver)
+	rawset(_G.WackyBarsCapsY, "IsMouseOver", function() return false end)
+	edit.__scripts.OnUpdate(edit)
+	pcall(edit.__scripts.OnKeyDown, edit, "ESCAPE")
+	DB.keys.CapsQ = "K" -- (a saved file from before the fix, with a key on a twin)
+	M.fire("ADDON_LOADED", "WackyBars")
+	local okLoad = pcall(SlashCmdList.WACKYBARS, "status")
+	check("... one saved before the fix is dropped at load: no error, no key on the twin", okLoad and #M.errors == errs
+		and DB.keys.CapsQ == nil and overrides.K == nil)
 	SlashCmdList.WACKYBARS("capskey button4")
 	check("/wbars capskey BUTTON4: that key is held instead, Caps is a button again", overrides.BUTTON4
 		and overrides.BUTTON4.click == "WackyBarsCapsHold" and not (overrides.PAGEUP and overrides.PAGEUP.click == "WackyBarsCapsHold")

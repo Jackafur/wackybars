@@ -1553,7 +1553,8 @@ local function apply()
 	local map = {}
 	for _, b in ipairs(buttons) do
 		local q = b.wb
-		if active(b) and (q.kind == "mirror" or q.kind == "pet") and effKey(b) ~= q.def then map[q.def] = "none" end
+		-- (q.def: a Caps bar button has no key of its own to clear; audit Nov 29)
+		if active(b) and q.def and (q.kind == "mirror" or q.kind == "pet") and effKey(b) ~= q.def then map[q.def] = "none" end
 	end
 	for _, b in ipairs(buttons) do
 		local q, k = b.wb, effKey(b)
@@ -1670,7 +1671,8 @@ local function showTip(b)
 	GameTooltip:SetText(b.wb.bar.name .. " " .. name .. ((b.wb.def or name == "(blank)") and "" or " (blank)"))
 	GameTooltip:AddLine("Key: " .. (k and GetBindingText(k) or "none"), 1, 1, 1)
 	if hiddenButton(b) then GameTooltip:AddLine("Hidden: right-click to bring it back.", 1, 0.5, 0.5) end
-	GameTooltip:AddLine("Press a key to bind it here, Esc to clear, right-click to hide.", 0.7, 0.7, 0.7)
+	GameTooltip:AddLine(b.wb.bar.set.held and "No key of its own: it follows the plain key in its spot. Right-click to hide."
+		or "Press a key to bind it here, Esc to clear, right-click to hide.", 0.7, 0.7, 0.7)
 	GameTooltip:Show()
 end
 -- Gives a button a key (false clears it). A key another button had moves here.
@@ -1682,6 +1684,12 @@ local function setTo(o)
 end
 local function setKey(b, k)
 	if InCombatLockdown() then return end
+	-- (a Caps bar button takes no key: it follows the plain key in its spot, Hold.lua. A key saved on one made every apply
+	-- throw, at login too, and its own plain key left the plain button; audit Nov 29)
+	if b.wb.bar.set.held then
+		say("a Caps bar button has no key of its own: it follows the plain key in its spot. Give that one its key.")
+		return
+	end
 	-- (a key that moves you is not taken: it would stop moving you while WackyBars is on; audit Nov 10)
 	if k and MOVES[GetBindingAction(k) or ""] then
 		say(GetBindingText(k) .. " moves you, so it stays a movement key. Pick another key.")
@@ -2644,6 +2652,9 @@ local function onEvent(_, event, arg)
 		for _, t in ipairs({ DB.spare, DB.keys, DB.hidden }) do
 			for id in pairs(t) do if not ids[id] then t[id] = nil end end
 		end
+		-- (and a key on a Caps bar button: they take none, but Edit keys let one in before Dec 1, which broke every login;
+		-- audit Nov 29)
+		for _, b in ipairs(buttons) do if b.wb.bar.set.held then DB.keys[b.wb.id] = nil end end
 		pcall(addSettingsEntry)
 		pcall(hookBlizzardEditMode)
 	elseif event == "PLAYER_ENTERING_WORLD" then
