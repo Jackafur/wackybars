@@ -2486,6 +2486,35 @@ do -- Focus keys (Hold.lua; his ask, Nov 26): two keys set and clear the focus t
 		and overrides.BUTTON5 and overrides.BUTTON5.click == "WackyBarsFocusClear" and overrides["["] == nil)
 	SlashCmdList.WACKYBARS("focuskeys")
 	check("/wbars focuskeys: back to [ and ]", overrides["["] and overrides["]"] and overrides.BUTTON4 == nil)
+	-- (the box and the two keys each have a field of their own; audit Nov 29, finding 7)
+	local focusRow
+	for _, r in ipairs(wbNs.wb.optionRows) do if r.label:find("^Focus keys") then focusRow = r end end
+	SlashCmdList.WACKYBARS("focuskeys button4 button5")
+	focusRow.set(false)
+	SlashCmdList.WACKYBARS("status")
+	focusRow.set(true)
+	SlashCmdList.WACKYBARS("status")
+	check("named keys survive the box unticked and ticked again", overrides.BUTTON4 and overrides.BUTTON4.click == "WackyBarsFocusSet"
+		and overrides.BUTTON5 and overrides["["] == nil)
+	focusRow.set(false)
+	SlashCmdList.WACKYBARS("status")
+	SlashCmdList.WACKYBARS("focuskeys button6 button7")
+	check("/wbars focuskeys with the box unticked: names the keys, ticks nothing, says so", not focusRow.get()
+		and overrides.BUTTON6 == nil and overrides["["] == nil
+		and (M.printed[#M.printed] or ""):find("not ticked", 1, true) ~= nil)
+	focusRow.set(true)
+	SlashCmdList.WACKYBARS("status")
+	check("... ticked later: those keys", overrides.BUTTON6 and overrides.BUTTON6.click == "WackyBarsFocusSet"
+		and overrides.BUTTON7 and overrides.BUTTON7.click == "WackyBarsFocusClear")
+	DB.focusKeys, DB.focusKeyNames = { "BUTTON8", "BUTTON9" }, nil -- (saved before Dec 1: the keys in the box's own field)
+	SlashCmdList.WACKYBARS("status")
+	check("a setting saved the old way keeps its box ticked and its keys", overrides.BUTTON8 and overrides.BUTTON9
+		and focusRow.get() and overrides.BUTTON6 == nil)
+	focusRow.set(false)
+	focusRow.set(true)
+	SlashCmdList.WACKYBARS("status")
+	check("... and now they survive the box unticked too", overrides.BUTTON8 and overrides.BUTTON9)
+	SlashCmdList.WACKYBARS("focuskeys")
 	DB.focusKeys = nil
 	SlashCmdList.WACKYBARS("status")
 	check("... unticked again: both keys free", overrides["["] == nil and overrides["]"] == nil)

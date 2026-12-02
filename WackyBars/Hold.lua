@@ -385,9 +385,13 @@ for _, what in ipairs({ "set", "clear" }) do
 	b:SetAttribute("macrotext", FOCUS_DO[what])
 	focusBtn[what] = b
 end
+-- The two keys: the ones /wbars focuskeys named (focusKeyNames), else [ and ]. focusKeys is only the box. (Until Dec 1 the
+-- names sat in the box's own field, so unticking the box forgot them and naming them ticked it; audit Nov 29. A setting
+-- saved that way is moved over the first time it is read.)
 local function focusKeys()
 	local DB = wb.db()
-	local k = DB and type(DB.focusKeys) == "table" and DB.focusKeys or nil
+	if DB and type(DB.focusKeys) == "table" then DB.focusKeyNames, DB.focusKeys = DB.focusKeys, true end
+	local k = DB and type(DB.focusKeyNames) == "table" and DB.focusKeyNames or nil
 	return k and k[1] or "[", k and k[2] or "]"
 end
 -- (what Key Bindings say on the two keys: a change there, not one of WackyBars' own override keys, sets them again)
@@ -429,15 +433,22 @@ wb.optionRows[#wb.optionRows + 1] = {
 	label = "Focus keys: [ sets your focus, ] clears it (no bar button needed)",
 	tab = "held", group = "Focus", hint = "Other keys: /wbars focuskeys SET CLEAR",
 	get = function() local DB = wb.db() return DB and DB.focusKeys and true or false end,
-	set = function(v) local DB = wb.db() DB.focusKeys = v and (type(DB.focusKeys) == "table" and DB.focusKeys or true) or nil end,
+	set = function(v)
+		focusKeys() -- (a setting saved the old way: its keys moved to their own field first)
+		wb.db().focusKeys = v and true or nil
+	end,
 }
--- /wbars focuskeys SET CLEAR: two other keys, as the game names them (/wbars focuskeys: back to [ and ])
+-- /wbars focuskeys SET CLEAR: two other keys, as the game names them (/wbars focuskeys: back to [ and ]). Only the keys: the
+-- box stays as it is, as with /wbars capskey.
 wb.slash.focuskeys = function(rest)
 	if InCombatLockdown() then wb.say("after the fight.") return end
 	local DB = wb.db()
+	focusKeys() -- (a setting saved the old way: its keys moved to their own field first)
 	local a, b = (rest or ""):upper():match("^(%S+)%s+(%S+)$")
-	DB.focusKeys = a and { a, b } or true
+	DB.focusKeyNames = a and { a, b } or nil
 	wb.apply()
 	local set, clear = focusKeys()
-	wb.say("focus keys: " .. set .. " sets your focus, " .. clear .. " clears it. A key that already does something else in Key Bindings is left alone.")
+	wb.say("focus keys: " .. set .. " sets your focus, " .. clear .. " clears it" .. (DB.focusKeys
+		and ". A key that already does something else in Key Bindings is left alone."
+		or " (the Focus keys box in /wbars is not ticked)."))
 end

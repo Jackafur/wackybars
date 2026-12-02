@@ -38,7 +38,8 @@ Your keys as action bars, placed like the keys (redesigned Nov 10). Shown by def
 - **Focus keys (Hold.lua, Nov 26; his "so annoying have to set it to a bar"):** box in `/wbars`, off by default. `[` sets
   your focus (what your mouse is over, else your target) and `]` clears it, through two hidden buttons that run the game's
   `/focus` and `/clearfocus`, so no macro and no bar button. `[` and `]` are what his wheel tilts send; `/wbars focuskeys
-  SET CLEAR` names two others. Override bindings only, and only on a key that is free in Key Bindings or already your Focus
+  SET CLEAR` names two others (only the keys: it leaves the box as it is, and the box unticked and ticked again keeps
+  them; since Dec 1). Override bindings only, and only on a key that is free in Key Bindings or already your Focus
   Target key (checked again when Key Bindings change, since Dec 1; in a fight, when it ends). Released in 0.6.0 (Nov 26), not seen in game before that.
 - **Shift and Ctrl bars while held** (his ask, Nov 12): with a Shift or Ctrl copy switched on, its keyboard and mouse bars
   show only while you hold that key (the game's state driver, `[mod:shift]` / `[mod:ctrl]`, so in a fight too), at
