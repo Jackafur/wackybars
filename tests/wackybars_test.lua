@@ -2415,6 +2415,21 @@ do -- The Caps bars (Hold.lua; his ask, Nov 26): hold Caps and each plain key pr
 		and _G.WackyBarsPlainCaps.__shown)
 	check("... its Shift and Ctrl chords too, Page Up's gone", holds("CTRL-BUTTON4") and holds("SHIFT-BUTTON4")
 		and holds("CTRL-SHIFT-BUTTON4") and not holds("CTRL-PAGEUP"))
+	-- (/wbars status: a Caps bar button is not a key of its own, so the counts are the ones with the box unticked; audit
+	-- Nov 29, finding 10. Here the Caps button stays on its bar either way: the key held is BUTTON4.)
+	local function statusLine()
+		SlashCmdList.WACKYBARS("status")
+		for i = #M.printed, 1, -1 do
+			if M.printed[i]:find("keys show the slot they fire today", 1, true) then return M.printed[i] end
+		end
+	end
+	local onLine = statusLine()
+	DB.capsHold = nil
+	local offLine = statusLine()
+	DB.capsHold = true
+	SlashCmdList.WACKYBARS("status")
+	check("/wbars status leaves the Caps bars' buttons out of its counts (the same as with the box unticked)",
+		onLine ~= nil and onLine == offLine)
 	SlashCmdList.WACKYBARS("capskey shift-f13")
 	check("... a key named with its modifier gets no chords of its own", holds("SHIFT-F13") and not holds("CTRL-SHIFT-F13")
 		and overrides["SHIFT-SHIFT-F13"] == nil and overrides["CTRL-SHIFT-SHIFT-F13"] == nil)

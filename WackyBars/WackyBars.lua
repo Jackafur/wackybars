@@ -1607,7 +1607,9 @@ local function summary()
 	local mirror, spare, none, other, moves, pets = 0, 0, 0, {}, 0, 0
 	for _, b in ipairs(buttons) do
 		local q = b.wb
-		if barOn(q.bar) then
+		-- (not a Caps bar button: it is no key of its own, only the plain key's twin; counted, it doubled the keys and told
+		-- of keys with no slot; audit Nov 29)
+		if barOn(q.bar) and not q.bar.set.held then
 			if q.kind == "move" then moves = moves + 1
 			elseif q.kind == "pet" then pets = pets + 1
 			elseif q.kind == "mirror" then mirror = mirror + 1
