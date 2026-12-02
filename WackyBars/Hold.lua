@@ -325,7 +325,16 @@ local function fillCaps()
 	capsUnit:SetAttribute("count", on and u or 0)
 	if on then
 		-- (priority: it wins over the Caps button's own key, which is the same key)
-		SetOverrideBindingClick(capsKeyOwner, true, capsKey(), "WackyBarsCapsHold")
+		local key = capsKey()
+		SetOverrideBindingClick(capsKeyOwner, true, key, "WackyBarsCapsHold")
+		-- (and with Shift or Ctrl already down: the game takes that chord's own binding first, so a binding on Ctrl + Page Up
+		-- (the combat log's in the default keys) kept the hold from starting when Ctrl went down before Caps; audit Nov 29.
+		-- Never Alt: Alt + key is not touched. A key named with its modifier already gets none.)
+		if not (key:find("^ALT%-") or key:find("^CTRL%-") or key:find("^SHIFT%-") or key:find("^META%-")) then
+			for _, mod in ipairs({ "SHIFT-", "CTRL-", "CTRL-SHIFT-" }) do
+				SetOverrideBindingClick(capsKeyOwner, true, mod .. key, "WackyBarsCapsHold")
+			end
+		end
 		if not capsDriven then
 			RegisterStateDriver(capsUnit, "wbfocus", CAPS_FOCUS)
 			capsDriven = true

@@ -2298,6 +2298,11 @@ do -- The Caps bars (Hold.lua; his ask, Nov 26): hold Caps and each plain key pr
 	check("box ticked: the key on your Caps button presses the hold button, over that button's own key",
 		overrides.PAGEUP and overrides.PAGEUP.click == "WackyBarsCapsHold" and overrides.PAGEUP.priority)
 	check("... the Caps button itself is gone from the plain keyboard bar", not _G.WackyBarsPlainCaps.__shown)
+	-- (Shift or Ctrl already down: the game looks for the chord's own binding first, and Ctrl + Page Up has one in the
+	-- default keys, the combat log's; audit Nov 29, finding 4)
+	local function holds(k) return overrides[k] and overrides[k].click == "WackyBarsCapsHold" and overrides[k].priority or false end
+	check("... with Shift or Ctrl already down too (Shift, Ctrl, Ctrl + Shift + the key), never with Alt",
+		holds("SHIFT-PAGEUP") and holds("CTRL-PAGEUP") and holds("CTRL-SHIFT-PAGEUP") and overrides["ALT-PAGEUP"] == nil)
 	check("... both bars are protected and hidden until the key is down", K.__template == "SecureFrameTemplate"
 		and MK.__template == "SecureFrameTemplate" and not K.__shown and not MK.__shown)
 	check("... a twin shows what its plain key fires: Q Action Bar 1 button 1 with its pages, 1 slot 67",
@@ -2408,12 +2413,18 @@ do -- The Caps bars (Hold.lua; his ask, Nov 26): hold Caps and each plain key pr
 	check("/wbars capskey BUTTON4: that key is held instead, Caps is a button again", overrides.BUTTON4
 		and overrides.BUTTON4.click == "WackyBarsCapsHold" and not (overrides.PAGEUP and overrides.PAGEUP.click == "WackyBarsCapsHold")
 		and _G.WackyBarsPlainCaps.__shown)
+	check("... its Shift and Ctrl chords too, Page Up's gone", holds("CTRL-BUTTON4") and holds("SHIFT-BUTTON4")
+		and holds("CTRL-SHIFT-BUTTON4") and not holds("CTRL-PAGEUP"))
+	SlashCmdList.WACKYBARS("capskey shift-f13")
+	check("... a key named with its modifier gets no chords of its own", holds("SHIFT-F13") and not holds("CTRL-SHIFT-F13")
+		and overrides["SHIFT-SHIFT-F13"] == nil and overrides["CTRL-SHIFT-SHIFT-F13"] == nil)
 	SlashCmdList.WACKYBARS("capskey")
 	check("/wbars capskey: back to the key on the Caps button", DB.capsKey == nil and overrides.BUTTON4 == nil
 		and overrides.PAGEUP and overrides.PAGEUP.click == "WackyBarsCapsHold")
 	DB.keys.PlainCaps = nil
 	SlashCmdList.WACKYBARS("status")
-	check("no key on the Caps button: the Caps key itself", overrides.CAPSLOCK and overrides.CAPSLOCK.click == "WackyBarsCapsHold")
+	check("no key on the Caps button: the Caps key itself", overrides.CAPSLOCK and overrides.CAPSLOCK.click == "WackyBarsCapsHold"
+		and holds("CTRL-CAPSLOCK"))
 	DB.capsHold = nil
 	DB.keys.PlainCaps = capsWas
 	DB.off.Shift, DB.off.Ctrl, DB.off.Alt = unpack(copyOff, 1, 3)
@@ -2422,6 +2433,7 @@ do -- The Caps bars (Hold.lua; his ask, Nov 26): hold Caps and each plain key pr
 	SlashCmdList.WACKYBARS("status")
 	check("box unticked: no key taken, no focus check, the bars and twins gone, nothing written on them, Caps a button again",
 		overrides.CAPSLOCK == nil and not (overrides.PAGEUP and overrides.PAGEUP.click == "WackyBarsCapsHold") and focusRule() == nil
+		and not holds("CTRL-CAPSLOCK") and not holds("SHIFT-CAPSLOCK") and not holds("CTRL-SHIFT-CAPSLOCK")
 		and not K.__shown and not _G.WackyBarsCapsQ.__shown and attr("WackyBarsCapsQ", "unit") == nil
 		and hold.__attrs.count == 0 and _G.WackyBarsPlainCaps.__shown == capsShown)
 end

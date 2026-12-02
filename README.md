@@ -30,7 +30,7 @@ Your keys as action bars, placed like the keys (redesigned Nov 10). Shown by def
   (keyboard and mouse) presses its twin on two extra bars, Caps keyboard and Caps mouse. A twin has no key and no slot of
   its own: it shows what the plain key in its spot fires (pages too) and casts it on your focus while you have one, else
   on your target as usual. Keys that move you, pet keys, jobs like Interact and keys you hid keep their own job while
-  held. Caps + Shift and Caps + Ctrl (added the same night, his "how does it handle caps+shift for mana drain?"): with the Shift or Ctrl copy bars switched on, Shift + key and Ctrl + key press those bars' own buttons while the key is down, and for that long they cast on your focus too. Alt + key is never touched. The two bars show only while the key is held (and in Edit keys and
+  held. Caps + Shift and Caps + Ctrl (added the same night, his "how does it handle caps+shift for mana drain?"): with the Shift or Ctrl copy bars switched on, Shift + key and Ctrl + key press those bars' own buttons while the key is down, and for that long they cast on your focus too. Shift or Ctrl can go down before the Caps key or after it (Dec 1: the key's Shift and Ctrl chords are taken too, so a binding the game has on Ctrl + that key can't stop it). Alt + key is never touched. The two bars show only while the key is held (and in Edit keys and
   Move bars) and fade with their plain bar's row in QuietHUD. The key: the one on your Caps button, else CAPSLOCK;
   `/wbars capskey KEY` names another. With the box ticked the Caps button leaves the plain keyboard bar. Who a twin casts
   on is the button's `unit`, written by one state check of the game's (`[@focus,exists]`); the keys are override bindings
