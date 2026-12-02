@@ -2453,6 +2453,34 @@ do -- Focus keys (Hold.lua; his ask, Nov 26): two keys set and clear the focus t
 	check("... a key that is your Focus Target key is taken (same job, your mouse first); one doing something else is left",
 		overrides["["] and overrides["["].click == "WackyBarsFocusSet" and overrides["]"] == nil)
 	binds["["], binds["]"] = nil, nil
+	SlashCmdList.WACKYBARS("status")
+	-- (a later change in Key Bindings: followed without a /wbars change or a reload; audit Nov 29, finding 6)
+	local function listeners()
+		local n = 0
+		for _, f in ipairs(M.frames) do if f.__events.UPDATE_BINDINGS then n = n + 1 end end
+		return n
+	end
+	binds["["] = "TOGGLESOUND"
+	M.fire("UPDATE_BINDINGS")
+	check("... [ bound in Key Bindings later: left to that at once", overrides["["] == nil and overrides["]"] ~= nil)
+	binds["["] = nil
+	M.fire("UPDATE_BINDINGS")
+	check("... freed again: it sets your focus again", overrides["["] and overrides["["].click == "WackyBarsFocusSet")
+	combat = true
+	binds["]"] = "TOGGLESOUND"
+	M.fire("UPDATE_BINDINGS")
+	check("... a change in a fight waits (no override set or cleared there)", overrides["]"] ~= nil)
+	combat = false
+	M.fire("PLAYER_REGEN_ENABLED")
+	check("... and is followed when the fight ends", overrides["]"] == nil and overrides["["] ~= nil)
+	binds["]"] = nil
+	M.fire("UPDATE_BINDINGS")
+	local withBox = listeners()
+	DB.focusKeys = nil
+	SlashCmdList.WACKYBARS("status")
+	check("... box unticked: Key Bindings changes are not listened to for it", listeners() == withBox - 1)
+	DB.focusKeys = true
+	SlashCmdList.WACKYBARS("status")
 	SlashCmdList.WACKYBARS("focuskeys button4 button5")
 	check("/wbars focuskeys BUTTON4 BUTTON5: those two instead", overrides.BUTTON4 and overrides.BUTTON4.click == "WackyBarsFocusSet"
 		and overrides.BUTTON5 and overrides.BUTTON5.click == "WackyBarsFocusClear" and overrides["["] == nil)

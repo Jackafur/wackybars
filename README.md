@@ -39,7 +39,7 @@ Your keys as action bars, placed like the keys (redesigned Nov 10). Shown by def
   your focus (what your mouse is over, else your target) and `]` clears it, through two hidden buttons that run the game's
   `/focus` and `/clearfocus`, so no macro and no bar button. `[` and `]` are what his wheel tilts send; `/wbars focuskeys
   SET CLEAR` names two others. Override bindings only, and only on a key that is free in Key Bindings or already your Focus
-  Target key. Released in 0.6.0 (Nov 26), not seen in game before that.
+  Target key (checked again when Key Bindings change, since Dec 1; in a fight, when it ends). Released in 0.6.0 (Nov 26), not seen in game before that.
 - **Shift and Ctrl bars while held** (his ask, Nov 12): with a Shift or Ctrl copy switched on, its keyboard and mouse bars
   show only while you hold that key (the game's state driver, `[mod:shift]` / `[mod:ctrl]`, so in a fight too), at
   QuietHUD's opacity for their rows. Second box in `/wbars`, off for a new install (Nov 24), saved settings keep theirs; unticked, they stay on screen. Cost: the

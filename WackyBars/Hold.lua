@@ -369,9 +369,13 @@ end
 -- With the box ticked two keys do it with no button on any bar: one sets your focus (what your mouse is over, else your
 -- target), one clears it. They press two hidden buttons that run the game's own /focus and /clearfocus. The keys: [ and ]
 -- (what his mouse wheel's tilts send); /wbars focuskeys SET CLEAR names others. Override bindings, never saved ones, and
--- only on a key that is free in Key Bindings or already your Focus Target key. Off by default. Cost: none until pressed.
+-- only on a key that is free in Key Bindings or already your Focus Target key, checked again when Key Bindings change (out
+-- of a fight; audit Nov 29). Off by default. Cost: none until pressed; with the box ticked, two binding reads per change in
+-- Key Bindings.
 local FOCUS_DO = { set = "/focus [@mouseover,exists,nodead][]", clear = "/clearfocus" }
 local focusOwner = CreateFrame("Frame")
+local focusEvents = CreateFrame("Frame") -- (Key Bindings changes, only while the box is ticked)
+local focusSig
 local focusBtn = {}
 for _, what in ipairs({ "set", "clear" }) do
 	local b = CreateFrame("Button", what == "set" and "WackyBarsFocusSet" or "WackyBarsFocusClear", nil, "SecureActionButtonTemplate")
@@ -386,11 +390,22 @@ local function focusKeys()
 	local k = DB and type(DB.focusKeys) == "table" and DB.focusKeys or nil
 	return k and k[1] or "[", k and k[2] or "]"
 end
+-- (what Key Bindings say on the two keys: a change there, not one of WackyBars' own override keys, sets them again)
+local function focusBindSig()
+	local set, clear = focusKeys()
+	return (GetBindingAction(set) or "") .. "," .. (GetBindingAction(clear) or "")
+end
 local function fillFocus()
 	if InCombatLockdown() then return end
 	local DB = wb.db()
 	ClearOverrideBindings(focusOwner)
-	if not (DB and DB.focusKeys) then return end
+	if not (DB and DB.focusKeys) then
+		focusEvents:UnregisterEvent("UPDATE_BINDINGS")
+		focusEvents:UnregisterEvent("PLAYER_REGEN_ENABLED")
+		return
+	end
+	focusEvents:RegisterEvent("UPDATE_BINDINGS")
+	focusSig = focusBindSig()
 	local set, clear = focusKeys()
 	for what, key in pairs({ set = set, clear = clear }) do
 		local cmd = GetBindingAction(key) or ""
@@ -400,6 +415,16 @@ local function fillFocus()
 	end
 end
 wb.applyHooks[#wb.applyHooks + 1] = fillFocus
+-- (a key bound in Key Bindings after the box was ticked gets its new job, and one freed there gets the focus job; in a fight
+-- it waits for the fight's end, as override bindings can't change there)
+focusEvents:SetScript("OnEvent", function(_, event)
+	if event == "PLAYER_REGEN_ENABLED" then focusEvents:UnregisterEvent("PLAYER_REGEN_ENABLED") end
+	if InCombatLockdown() then
+		focusEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+	elseif focusBindSig() ~= focusSig then
+		fillFocus()
+	end
+end)
 wb.optionRows[#wb.optionRows + 1] = {
 	label = "Focus keys: [ sets your focus, ] clears it (no bar button needed)",
 	tab = "held", group = "Focus", hint = "Other keys: /wbars focuskeys SET CLEAR",
