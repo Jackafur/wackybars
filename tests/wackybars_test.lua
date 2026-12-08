@@ -2727,6 +2727,24 @@ do
 	SlashCmdList.WACKYBARS("")
 end
 
+do -- a macro named SelfDevour shows our picture
+	local jobs = wbNs.wb.jobs
+	local b, at
+	for _, o in ipairs(wbNs.wb.buttons) do
+		local kind, slot = o:GetAction()
+		if kind == "action" and type(slot) == "number" then b, at = o, slot break end
+	end
+	local name = "SelfDevour"
+	rawset(_G, "GetActionText", function(slot) if slot == at then return name end end)
+	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
+	local p = b and jobs.macroPic(b)
+	check("a macro named SelfDevour: our picture on its button", p and p.__shown and p.wbIcon:find("selfdevour", 1, true))
+	name = "Shoot"
+	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
+	check("... gone when the slot holds another macro", p and not p.__shown)
+	rawset(_G, "GetActionText", nil)
+end
+
 objMt.__index = baseIndex -- (the fake game as it was)
 check("saved bindings never written", written == 0)
 check("no errors", #M.errors == 0)

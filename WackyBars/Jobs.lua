@@ -193,5 +193,49 @@ wb.optionRows[#wb.optionRows + 1] = {
 	set = function(v) wb.db().moveIcons = v and true or nil end,
 }
 
-ns.wb.jobs = { list = JOBS, showing = showing, pic = function(b) return pics[b] end,
+-- Our own pictures for macros, by the macro's name (his "we have wackybars though. we can make our own", Dec 7): a bar
+-- button holding a macro named here shows that picture over the game's icon; the cooldown and key text stay on top.
+-- Nobody without a macro of that name sees any change. Cost: a pass after each apply, and on a slot or macro change.
+local MACRO_PICS = { SelfDevour = DIR .. "selfdevour",
+	Devour = "Interface\\Icons\\Spell_Nature_Purge" } -- (the game's own Devour Magic icon, with no Felhunter out too)
+local macroPics = {}
+local function macroRefresh(b)
+	local kind, slot
+	if b.GetAction then kind, slot = b:GetAction() end -- (the library's own: the slot it shows now, paged bars too)
+	local name = kind == "action" and type(slot) == "number" and GetActionText and GetActionText(slot)
+	local file = name and MACRO_PICS[name]
+	local p = macroPics[b]
+	if not file then
+		if p then p:Hide() end
+		return
+	end
+	if not p then
+		p = b:CreateTexture(nil, "ARTWORK", nil, 1)
+		p:SetAllPoints(type(b.icon) == "table" and b.icon or b)
+		if b.IconMask and p.AddMaskTexture then p:AddMaskTexture(b.IconMask) end
+		macroPics[b] = p
+	end
+	p:SetTexture(file)
+	p.wbIcon = file
+	local w, h = b:GetWidth(), b:GetHeight()
+	if w and h and h > 0 and w > h then p:SetTexCoord(0, 1, 0.5 - h / w / 2, 0.5 + h / w / 2) else p:SetTexCoord(0, 1, 0, 1) end
+	p:Show()
+end
+local function macroRefreshAll() for _, b in ipairs(wb.buttons) do macroRefresh(b) end end
+wb.applyHooks[#wb.applyHooks + 1] = macroRefreshAll
+local macroWatch = CreateFrame("Frame")
+macroWatch.wbJobs = true
+-- (both are warlock macros: only a warlock listens, so nobody else runs any of it)
+local classFile
+if UnitClass then classFile = select(2, UnitClass("player")) end
+if classFile == "WARLOCK" then
+	macroWatch:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
+	macroWatch:RegisterEvent("UPDATE_MACROS")
+	macroWatch:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
+	macroWatch:SetScript("OnEvent", macroRefreshAll)
+else
+	macroRefresh = function(b) if macroPics[b] then macroPics[b]:Hide() end end
+end
+
+ns.wb.jobs = { list = JOBS, showing = showing, pic = function(b) return pics[b] end, macroPic = function(b) return macroPics[b] end, macroWatch = macroWatch,
 	tag = function(b) return tags[b] end } -- (for the tests)

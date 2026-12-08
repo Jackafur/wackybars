@@ -100,6 +100,8 @@ campfire), AutoClip's Save a clip (a clapperboard), Toggle User Interface (an ey
 Sit/Stand (a chair), Toggle Autorun (a winged boot; on a movement key's copy the arrow stays, with AUTO under it),
 Assist Target (crosshairs) and the raid markers (the game's own). Only a picture: the key keeps its binding, and a spell dragged onto the button shows instead.
 
+A macro named `SelfDevour` (Devour Magic on yourself) shows WackyBars' own picture on its bar button. A macro named `Devour` shows Devour Magic's icon, Felhunter out or not.
+
 **Pet keys:** a key bound to a pet bar key in Key Bindings (Alt + F1 to F10 on the Alt mouse bar, say) shows the game's own
 pet button for it: the right abilities for whatever pet is out, autocast and cooldowns as on the game's bar, shown only
 with a pet (the spot keeps an empty slot otherwise, also when the pet has nothing in that slot). The other buttons of that bar stay action buttons. While any pet button sits on a WackyBars bar the game's pet

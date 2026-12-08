@@ -393,7 +393,35 @@ def clearmarker():
     return img
 
 
-ICONS = [("reply", reply), ("clearmarker", clearmarker), ("interact", interact), ("assist", assist), ("clip", clip), ("downtime", downtime), ("hideui", hideui),
+def selfdevour():
+    """Devour Magic on yourself (a macro named SelfDevour): fangs biting a purple orb, a green plus for "me"."""
+    img = radial((52, 104, 96), (8, 22, 24))
+    orb = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(orb).ellipse([136, 136, 376, 376], fill=255)
+    paint(img, orb.filter(ImageFilter.GaussianBlur(30)), Image.new("RGBA", (S, S), (200, 110, 255, 255)))
+    paint(img, orb, vgrad((S, S), (230, 160, 255), (100, 30, 180)))
+    fangs = Image.new("L", (S, S), 0)
+    d = ImageDraw.Draw(fangs)
+    d.rounded_rectangle([60, 36, 452, 96], 28, fill=255)
+    d.rounded_rectangle([60, 416, 452, 476], 28, fill=255)
+    for x, long in ((120, 150), (210, 90), (302, 90), (392, 150)):
+        d.polygon([(x - 42, 90), (x + 42, 90), (x, 90 + long)], fill=255)
+        d.polygon([(x - 42, 422), (x + 42, 422), (x, 422 - long)], fill=255)
+    shadow(img, fangs)
+    paint(img, outline(fangs, 7), Image.new("RGBA", (S, S), (16, 8, 10, 255)))
+    paint(img, fangs, vgrad((S, S), (255, 250, 232), (196, 180, 150)))
+    plus = Image.new("L", (S, S), 0)
+    d = ImageDraw.Draw(plus)
+    d.rounded_rectangle([336, 274, 408, 486], 14, fill=255)
+    d.rounded_rectangle([266, 344, 478, 416], 14, fill=255)
+    shadow(img, plus)
+    paint(img, outline(plus, 12), Image.new("RGBA", (S, S), (4, 24, 6, 255)))
+    paint(img, plus, vgrad((S, S), (150, 255, 130), (30, 170, 50)))
+    vignette(img)
+    return img
+
+
+ICONS = [("selfdevour", selfdevour), ("reply", reply), ("clearmarker", clearmarker), ("interact", interact), ("assist", assist), ("clip", clip), ("downtime", downtime), ("hideui", hideui),
          ("follow", follow), ("sit", sit), ("autorun", autorun)]
 def chevron(direction):
     """A movement key with no job, next to ones that have one (the Alt bar's S and D): just the chevron on the side it moves
