@@ -412,6 +412,30 @@ rawset(_G.WackyBarsPlainY, "IsMouseOver", function() return true end)
 edit.__scripts.OnUpdate(edit)
 edit.__scripts.OnKeyDown(edit, "E")
 check("Edit keys refuses E (it moves you)", DB.keys.PlainY == nil and overrides.E == nil)
+-- Keys that open chat are refused too (Enter and / by default: they'd stop opening chat while WackyBars is on; KeyUI read).
+do
+	local was = { ENTER = binds.ENTER, ["/"] = binds["/"] }
+	binds.ENTER, binds["/"] = "OPENCHAT", "OPENCHATSLASH" -- (the game's defaults; read at the press, no rebuild needed)
+	local function said() return M.printed and M.printed[#M.printed] or "" end
+	edit.__scripts.OnKeyDown(edit, "ENTER")
+	check("Edit keys refuses Enter (it opens chat), and says so", DB.keys.PlainY == nil and overrides.ENTER == nil
+		and said():find("opens chat", 1, true) ~= nil)
+	edit.__scripts.OnKeyDown(edit, "/")
+	check("... and / (it opens chat with a /)", DB.keys.PlainY == nil and overrides["/"] == nil)
+	binds.ENTER, binds["/"] = was.ENTER, was["/"]
+	-- Any mouse button past the right one (KeyUI read): a mouse whose extra buttons come as Button6 and up.
+	edit.__scripts.OnMouseDown(edit, "Button6")
+	check("a mouse's Button6 is a key: BUTTON6", DB.keys.PlainY == "BUTTON6" and overrides.BUTTON6
+		and overrides.BUTTON6.click == "WackyBarsPlainY")
+	edit.__scripts.OnMouseDown(edit, "Button12")
+	check("... Button12 too", DB.keys.PlainY == "BUTTON12" and overrides.BUTTON12 and overrides.BUTTON6 == nil)
+	edit.__scripts.OnMouseDown(edit, "LeftButton")
+	check("... left click is never a key", DB.keys.PlainY == "BUTTON12")
+	edit.__scripts.OnMouseDown(edit, "MiddleButton")
+	check("... middle is still BUTTON3", DB.keys.PlainY == "BUTTON3")
+	edit.__scripts.OnKeyDown(edit, "Y")
+	check("... Y back on its own button", DB.keys.PlainY == nil and overrides.BUTTON3 == nil)
+end
 rawset(_G.WackyBarsPlainY, "IsMouseOver", function() return false end)
 edit.__scripts.OnUpdate(edit)
 edit.__scripts.OnKeyDown(edit, "ESCAPE")

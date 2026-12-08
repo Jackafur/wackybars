@@ -1680,7 +1680,6 @@ editTip:SetPoint("TOP", edit, "TOP", 0, -120)
 editTip:SetText("WackyBars: edit keys. Hover a button and press its new key. Esc on a button clears it.\nRight-click a button to hide it (or bring it back). Esc to finish.")
 local hovered
 local MOD_KEYS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true, UNKNOWN = true }
-local MOUSE_KEYS = { MiddleButton = "BUTTON3", Button4 = "BUTTON4", Button5 = "BUTTON5" }
 local function withMods(key)
 	return (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "") .. (IsShiftKeyDown() and "SHIFT-" or "") .. key
 end
@@ -1730,6 +1729,13 @@ local function setKey(b, k)
 	-- (a key that moves you is not taken: it would stop moving you while WackyBars is on; audit Nov 10)
 	if k and MOVES[GetBindingAction(k) or ""] then
 		say(GetBindingText(k) .. " moves you, so it stays a movement key. Pick another key.")
+		return
+	end
+	-- (a key that opens chat, Enter and / by default, is not taken either: chat would stop opening while WackyBars is on;
+	-- KeyUI read, Dec 8. It follows Key Bindings like the movement keys)
+	local c = k and GetBindingAction(k) or ""
+	if c == "OPENCHAT" or c == "OPENCHATSLASH" then
+		say(GetBindingText(k) .. " opens chat, so it stays yours. Pick another key.")
 		return
 	end
 	if k then
@@ -2236,8 +2242,10 @@ edit:SetScript("OnMouseDown", function(_, button)
 		showTip(b)
 		return
 	end
-	local k = MOUSE_KEYS[button]
-	if k and hovered then setKey(hovered, withMods(k)) end
+	-- (any mouse button past the right one: middle is BUTTON3, side buttons Button4 and up are BUTTON4 and up, so a mouse
+	-- with more of them works too (KeyUI read, Dec 8); left and right click stay clicks)
+	local n = button == "MiddleButton" and 3 or tonumber((button or ""):match("^Button(%d+)$"))
+	if n and n >= 3 and hovered then setKey(hovered, withMods("BUTTON" .. n)) end
 end)
 edit:SetScript("OnMouseWheel", function(_, delta)
 	if hovered then setKey(hovered, withMods(delta > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN")) end

@@ -169,8 +169,8 @@ is not faded. Pixel shift moves the bars. WackyBars has no fade settings of its 
   corner within 8 x 1.4 beats everything. Lines show where it will land while you drag. Not copied: a game bar snapped
   to another moves with it later, WackyBars bars keep their own place. The boxes also come up in the game's own Edit
   Mode and snap there when its Snap is on and its grid shows. Esc finishes. Places are per character.
-- **Edit keys:** hover a button, press the key you want (modifiers, middle and side mouse buttons, wheel). Esc on a
-  button clears its key, right-click hides a button (faint while editing, right-click again brings it back),
+- **Edit keys:** hover a button, press the key you want (modifiers, middle and every side mouse button, Button6 and up
+  too, wheel). A key that moves you or opens chat (Enter and / by default) stays what it is. Esc on a button clears its key, right-click hides a button (faint while editing, right-click again brings it back),
   Esc elsewhere finishes. All of it is override bindings, gone when WackyBars is off. A key another addon holds right
   now (its own override, like a quest or fishing key) says so in the button's tooltip, with that addon's button name: while
   it holds the key, it wins.
