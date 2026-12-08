@@ -27,7 +27,16 @@ local binds = {
 }
 local actions = { [1] = true, [2] = true, [67] = true, [25] = true, [158] = true, [26] = true, [13] = true, [27] = true }
 local overrides, written = {}, 0
-rawset(_G, "GetBindingAction", function(key, checkOverride) if checkOverride then error("override read") end return binds[key] or "" end)
+-- (override bindings are read only for the Edit keys tooltip's "another addon" line, takenBy: everything else reads the
+-- saved bindings)
+rawset(_G, "GetBindingAction", function(key, checkOverride)
+	if checkOverride then
+		if not debug.traceback():find("takenBy", 1, true) then error("override read") end
+		local v = overrides[key]
+		if v then return v.cmd or ("CLICK " .. v.click .. ":" .. (v.how or "LeftButton")) end
+	end
+	return binds[key] or ""
+end)
 rawset(_G, "GetBindingKey", function(cmd) for k, c in pairs(binds) do if c == cmd then return k end end end)
 rawset(_G, "GetBindingText", function(k) return k end)
 -- The bare action names are Blizzard's forwarders (Blizzard_DeprecatedActionBar, gone at the next expansion): here they still
@@ -2750,6 +2759,52 @@ do -- a macro named SelfDevour shows our picture
 	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
 	check("... gone when the slot holds another macro", p and not p.__shown)
 	C_ActionBar.GetActionText = function() end
+end
+
+do -- Edit keys: a key another addon holds right now says so in the tooltip (ClaudeGuide's quest key on H, !Patchwork's fish key)
+	local lines = {}
+	local was = { SetText = rawget(GameTooltip, "SetText"), AddLine = rawget(GameTooltip, "AddLine") }
+	rawset(GameTooltip, "SetText", function() lines = {} end)
+	rawset(GameTooltip, "AddLine", function(_, t) lines[#lines + 1] = t end)
+	local function hover(b)
+		for _, o in ipairs(wbNs.wb.buttons) do rawset(o, "IsMouseOver", function() return o == b end) end
+		edit.__scripts.OnUpdate(edit)
+	end
+	local function taken(b)
+		hover(nil)
+		hover(b)
+		for _, l in ipairs(lines) do if l:find("another addon", 1, true) then return l end end
+	end
+	if not edit.__shown then _G.WackyBars_ToggleEdit() end
+	local W -- (a plain button showing a game bar slot on its own key)
+	for _, o in ipairs(wbNs.wb.buttons) do
+		if not W and o.wb.bar.id == "Plain" and o.wb.kind == "mirror" and o.wb.def and DB.keys[o.wb.id] == nil
+			and o.HotKey.__text == o.wb.def and #o.wb.def == 1 then W = o end
+	end
+	local key = W and W.wb.def
+	local other = CreateFrame("Frame")
+	check("Edit keys, " .. tostring(key) .. ": no other addon on it, no line", W and taken(W) == nil)
+	SetOverrideBindingClick(other, true, key, "ClaudeGuideQuestKey")
+	local l = taken(W)
+	check("... another addon's override on it: the tooltip says so, and whose", l and l:find("ClaudeGuideQuestKey", 1, true))
+	ClearOverrideBindings(other)
+	check("... gone with it", taken(W) == nil)
+	hover(W)
+	edit.__scripts.OnKeyDown(edit, "J")
+	check("a key Edit keys moved (WackyBars' own override) is not another addon's", overrides.J and overrides.J.cmd
+		and W.HotKey.__text == "J" and taken(W) == nil)
+	edit.__scripts.OnKeyDown(edit, key)
+	local mine
+	for _, v in pairs(overrides) do
+		if v.click and v.how == "Keybind" and v.click:find("^WackyBars") and _G[v.click] and _G[v.click].wb then mine = _G[v.click] end
+	end
+	check("a free key WackyBars gave a spare slot is not another addon's", mine and taken(mine) == nil)
+	hover(nil)
+	for _, o in ipairs(wbNs.wb.buttons) do rawset(o, "IsMouseOver", nil) end
+	_G.WackyBars_ToggleEdit()
+	rawset(GameTooltip, "SetText", was.SetText)
+	rawset(GameTooltip, "AddLine", was.AddLine)
+	check("... the key back as it was", W.HotKey.__text == key and DB.keys[W.wb.id] == nil and not edit.__shown)
 end
 
 do -- an older client without C_ActionBar's names: the bare ones still answer

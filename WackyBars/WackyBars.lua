@@ -1685,16 +1685,32 @@ local function withMods(key)
 	return (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "") .. (IsShiftKeyDown() and "SHIFT-" or "") .. key
 end
 local function defaultKey(b) return b.wb.kind ~= "other" and b.wb.def or nil end
-local function showTip(b)
-	GameTooltip:SetOwner(b, "ANCHOR_TOP")
-	local k = effKey(b)
-	local name = b.wb.spot.label ~= "" and b.wb.spot.label or "(blank)"
-	GameTooltip:SetText(b.wb.bar.name .. " " .. name .. ((b.wb.def or name == "(blank)") and "" or " (blank)"))
-	GameTooltip:AddLine("Key: " .. (k and GetBindingText(k) or "none"), 1, 1, 1)
-	if hiddenButton(b) then GameTooltip:AddLine("Hidden: right-click to bring it back.", 1, 0.5, 0.5) end
-	GameTooltip:AddLine(b.wb.bar.set.held and "No key of its own: it follows the plain key in its spot. Right-click to hide."
-		or "Press a key to bind it here, Esc to clear, right-click to hide.", 0.7, 0.7, 0.7)
-	GameTooltip:Show()
+-- Who holds a key right now when it is another addon (KeyUI read, Dec 8): an override binding of theirs, like ClaudeGuide's
+-- quest key or !Patchwork's fish key, beats the key you give a button here while it is set. Read for this tooltip only:
+-- everything else reads the saved bindings. Not another addon: no override, WackyBars' own (its buttons' clicks, a key it
+-- moved to a game bar button's command).
+local showTip
+do -- (WackyBars.lua is at Lua's 200 locals: takenBy lives in here)
+	local function takenBy(b, k)
+		local now = GetBindingAction(k, true) or ""
+		if now == "" or now == (GetBindingAction(k) or "") or now == b.wb.cmd then return nil end
+		local frame = now:match("^CLICK ([^:]+)")
+		if frame then return not frame:find("^WackyBars") and frame or nil end
+		return _G["BINDING_NAME_" .. now] or now
+	end
+	function showTip(b)
+		GameTooltip:SetOwner(b, "ANCHOR_TOP")
+		local k = effKey(b)
+		local name = b.wb.spot.label ~= "" and b.wb.spot.label or "(blank)"
+		GameTooltip:SetText(b.wb.bar.name .. " " .. name .. ((b.wb.def or name == "(blank)") and "" or " (blank)"))
+		GameTooltip:AddLine("Key: " .. (k and GetBindingText(k) or "none"), 1, 1, 1)
+		local other = k and takenBy(b, k)
+		if other then GameTooltip:AddLine("Taken right now by another addon: " .. other, 0.7, 0.7, 0.7) end
+		if hiddenButton(b) then GameTooltip:AddLine("Hidden: right-click to bring it back.", 1, 0.5, 0.5) end
+		GameTooltip:AddLine(b.wb.bar.set.held and "No key of its own: it follows the plain key in its spot. Right-click to hide."
+			or "Press a key to bind it here, Esc to clear, right-click to hide.", 0.7, 0.7, 0.7)
+		GameTooltip:Show()
+	end
 end
 -- Gives a button a key (false clears it). A key another button had moves here.
 -- The key a button is set to, on or off (a bar that is off keeps its keys for when it comes back).

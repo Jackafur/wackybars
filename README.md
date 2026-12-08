@@ -171,7 +171,9 @@ is not faded. Pixel shift moves the bars. WackyBars has no fade settings of its 
   Mode and snap there when its Snap is on and its grid shows. Esc finishes. Places are per character.
 - **Edit keys:** hover a button, press the key you want (modifiers, middle and side mouse buttons, wheel). Esc on a
   button clears its key, right-click hides a button (faint while editing, right-click again brings it back),
-  Esc elsewhere finishes. All of it is override bindings, gone when WackyBars is off.
+  Esc elsewhere finishes. All of it is override bindings, gone when WackyBars is off. A key another addon holds right
+  now (its own override, like a quest or fishing key) says so in the button's tooltip, with that addon's button name: while
+  it holds the key, it wins.
 - Slash: `/wbars move`, `edit`, `scale <n|auto>` (every bar), `stagger`, `reset`, `status`, `drift` (what Colours drift costs),
   `bars` / `held` / `looks` / `extras` (the options on that tab); from the feature files: `profile`, `capskey`, `focuskeys`,
   `ding`, `fillpet`.
