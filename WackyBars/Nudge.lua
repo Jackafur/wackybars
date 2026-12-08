@@ -5,8 +5,11 @@
 -- The pulse is Panic flash's: the game's spell highlight, tinted with the button's slice of its bar's gradient, 0.35 s up and
 -- down. A button counts by the name of what it holds (a spell, an item, or a macro's spell or item); Spell Lock is your
 -- Felhunter's, so it pulses where a macro casting it sits on a WackyBars button (the game's pet buttons are not followed).
--- One box in /wbars switches it off. Not checked on Forever: Intimidation.
+-- Also any button the game says holds a spell that can interrupt (C_ActionBar.IsInterruptAction; KeyUI read, Dec 8), so
+-- every class's interrupts count without a list; the stuns stay on the lists by name, and so do the interrupts on them, in
+-- case the flag misses a macro. Not seen in game yet. One box in /wbars switches it off. Not checked on Forever: Intimidation.
 -- Cost: four events on your target (a cast starting and ending), a target change; per cast, the buttons read once. No OnUpdate.
+-- A class with no list listens only while the game has that flag.
 local _, ns = ...
 local wb = ns and ns.wb
 if not wb then return end
@@ -38,6 +41,13 @@ local function on()
 	return DB and not DB.noNudge and true or false
 end
 local function secret(v) return issecretvalue and issecretvalue(v) or false end
+-- The game's word that a slot holds an interrupt (a hidden or failing answer is no: else every button would pulse).
+local function flagged(slot)
+	local AB = C_ActionBar
+	if not (AB and AB.IsInterruptAction) then return false end
+	local ok, v = pcall(AB.IsInterruptAction, slot)
+	return ok and not secret(v) and v == true
+end
 -- An enemy target (a hidden answer counts as one: the pulse only shows, so a wrong guess costs nothing).
 local function enemy()
 	local ok, v = pcall(UnitCanAttack, "player", "target")
@@ -88,7 +98,7 @@ local function start()
 	for _, b in ipairs(wb.buttons) do
 		if b:IsShown() and wb.barOn(b.wb.bar) then
 			local kind, slot = b:GetAction()
-			if kind == "action" and type(slot) == "number" and isStopper(wb.actionName(slot)) then
+			if kind == "action" and type(slot) == "number" and (isStopper(wb.actionName(slot)) or flagged(slot)) then
 				local p = pulseOf(b)
 				local w, h
 				if b.wbSize then w, h = b.wbSize[1], b.wbSize[2] else w, h = b:GetWidth(), b:GetHeight() end
@@ -113,7 +123,8 @@ events:SetScript("OnEvent", function(_, event, unit)
 	if event == "PLAYER_LOGIN" then
 		events:UnregisterEvent("PLAYER_LOGIN")
 		local _, class = UnitClass("player")
-		if not STOPPERS[class] then return end -- (a class with nothing on the list: nothing listened to)
+		-- (a class with nothing on the list: nothing listened to, unless the game can say which buttons interrupt)
+		if not STOPPERS[class] and not (C_ActionBar and C_ActionBar.IsInterruptAction) then return end
 		for e in pairs(START) do listen(e) end
 		for _, e in ipairs(STOP) do listen(e) end
 		events:RegisterEvent("PLAYER_TARGET_CHANGED")

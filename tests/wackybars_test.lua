@@ -2205,6 +2205,51 @@ do
 	M.fire("UNIT_SPELLCAST_START", "target")
 	M.fire("PLAYER_REGEN_ENABLED")
 	check("... the fight ends: they stop", not glowOn(A))
+	-- The game's own interrupt flag (KeyUI read, Dec 8): a button holding a spell that can interrupt pulses whatever its name,
+	-- on any class; the stuns stay on the lists by name.
+	local flagged = {}
+	C_ActionBar.IsInterruptAction = function(slot) return flagged[slot] or false end
+	flagged[slotOf(C)] = true
+	M.fire("UNIT_SPELLCAST_START", "target")
+	check("Interrupt nudge, the game's interrupt flag: a flagged button pulses, not on the list", glowOn(C) ~= nil
+		and glowOn(A) ~= nil)
+	M.fire("UNIT_SPELLCAST_STOP", "target")
+	C_ActionBar.IsInterruptAction = function() error("not a valid action slot") end
+	M.fire("UNIT_SPELLCAST_START", "target")
+	check("... the game's answer failing: the list still counts, no error", glowOn(A) ~= nil and not glowOn(C)
+		and #M.errors == 0)
+	M.fire("UNIT_SPELLCAST_STOP", "target")
+	local SECRET, oldSecret = {}, rawget(_G, "issecretvalue")
+	C_ActionBar.IsInterruptAction = function() return SECRET end
+	rawset(_G, "issecretvalue", function(v) return v == SECRET end)
+	M.fire("UNIT_SPELLCAST_START", "target")
+	check("... a hidden answer counts as no (else every button would pulse)", glowOn(A) ~= nil and not glowOn(C))
+	M.fire("UNIT_SPELLCAST_STOP", "target")
+	rawset(_G, "issecretvalue", oldSecret)
+	-- a class with no list (a warrior) listens too, only while the game has the flag
+	local oldClass = rawget(_G, "UnitClass")
+	rawset(_G, "UnitClass", function() return "Warrior", "WARRIOR", 1 end)
+	local function warrior()
+		local n = #M.frames
+		M.run(HERE .. "/WackyBars/Nudge.lua", "WackyBars", { wb = setmetatable({ optionRows = {} }, { __index = wbNs.wb }) })
+		local ev
+		for i = n + 1, #M.frames do
+			local f = M.frames[i]
+			if f.__kind == "Frame" and f.__events.PLAYER_LOGIN then ev = f end
+		end
+		if ev then ev.__scripts.OnEvent(ev, "PLAYER_LOGIN") end
+		return ev
+	end
+	C_ActionBar.IsInterruptAction = nil
+	local ev = warrior()
+	check("... a warrior, no flag in the game: nothing listened to", ev and not ev.__events.UNIT_SPELLCAST_START)
+	if ev then ev:UnregisterAllEvents() end
+	C_ActionBar.IsInterruptAction = function(slot) return flagged[slot] or false end
+	ev = warrior()
+	check("... a warrior with the flag: listens", ev and ev.__events.UNIT_SPELLCAST_START and ev.__events.PLAYER_TARGET_CHANGED)
+	if ev then ev:UnregisterAllEvents() end
+	rawset(_G, "UnitClass", oldClass)
+	C_ActionBar.IsInterruptAction = nil
 	rawset(_G, "UnitCanAttack", nil)
 	rawset(_G, "GetTime", oldTime)
 end
