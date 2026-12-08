@@ -1177,6 +1177,8 @@ end
 -- them at a loading screen or a vehicle, most on bars that are off; a button that comes on gets the library's update on
 -- show, and layout lays out every button)
 LAB.RegisterCallback(buttons, "OnButtonUpdate", function(_, b)
+	-- (the feature files' word that a button's content changed: ns.wb.updateHooks, Jobs.lua's macro pictures)
+	if b and b.wb then for _, f in ipairs(ns.wb.updateHooks) do f(b) end end
 	if not (b and b.wb and b:IsShown()) then return end
 	shape(b, true)
 	local ref = _G.ActionButton1
@@ -2855,7 +2857,7 @@ ns.wb = {
 	lookOf = lookOf, -- (the colour look picked, { id, name, from, to }, or nil for Default)
 	effKey = effKey, hotkeyText = hotkeyText, matchLook = matchLook, apply = apply, barOn = barOn,
 	editing = function() return editing end, moving = function() return moving end,
-	optionRows = {}, slash = {}, lookHooks = {}, applyHooks = {}, modeHooks = {},
+	optionRows = {}, slash = {}, lookHooks = {}, applyHooks = {}, modeHooks = {}, updateHooks = {},
 	port = port, -- (Profiles.lua: a profile that switches bars on or off hands out spare slots as the bar boxes do)
 }
 

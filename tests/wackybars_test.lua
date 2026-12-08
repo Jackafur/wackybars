@@ -2952,6 +2952,24 @@ do -- a macro named SelfDevour shows our picture
 	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
 	local p = b and jobs.macroPic(b)
 	check("a macro named SelfDevour: our picture on its button", p and p.__shown and p.wbIcon:find("selfdevour", 1, true))
+	-- (the Dec 8 audit, 7 to 9) the library's own word that a button's content changed (a slot, a page, a vehicle bar): that
+	-- button only, no events of its own for it
+	local calls = 0
+	C_ActionBar.GetActionText = function(slot) calls = calls + 1 if slot == at then return name end end
+	LibStub("LibActionButton-1.0").callbacks.OnButtonUpdate("OnButtonUpdate", b)
+	check("... the library updates that button (paged, a vehicle bar): its picture follows, only that button read",
+		p and p.__shown and calls == 1)
+	check("... no slot or page events listened to (the library's update covers them)",
+		not jobs.macroWatch.__events.ACTIONBAR_SLOT_CHANGED and not jobs.macroWatch.__events.ACTIONBAR_PAGE_CHANGED
+		and jobs.macroWatch.__events.UPDATE_MACROS)
+	rawset(p, "SetVertexColor", function(t, r, g, bb) t.__vc = { r, g, bb } end)
+	rawset(p, "SetDesaturated", function(t, v) t.__desat = v end)
+	b.icon:SetVertexColor(0.4, 0.4, 0.4)
+	b.icon:SetDesaturated(true)
+	check("... the library greys the icon (can't cast, out of range): the picture takes the same tint", p.__vc
+		and p.__vc[1] == 0.4 and p.__desat == true)
+	b.icon:SetVertexColor(1, 1, 1)
+	b.icon:SetDesaturated(false)
 	name = "Shoot"
 	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
 	check("... gone when the slot holds another macro", p and not p.__shown)

@@ -195,7 +195,9 @@ wb.optionRows[#wb.optionRows + 1] = {
 
 -- Our own pictures for macros, by the macro's name (his "we have wackybars though. we can make our own", Dec 7): a bar
 -- button holding a macro named here shows that picture over the game's icon; the cooldown and key text stay on top.
--- Nobody without a macro of that name sees any change. Cost: a pass after each apply, and on a slot or macro change.
+-- Nobody without a macro of that name sees any change. It follows the library's word that a button's content changed (a
+-- slot, a page, a vehicle bar: that button only; the Dec 8 audit, 7 and 9), and takes the icon's tint (out of range, no
+-- mana, can't cast: the audit's 8). Cost: a pass after each apply and on a macro change, one button per library update.
 local MACRO_PICS = { SelfDevour = DIR .. "selfdevour",
 	Devour = "Interface\\Icons\\Spell_Nature_Purge" } -- (the game's own Devour Magic icon, with no Felhunter out too)
 local macroPics = {}
@@ -211,14 +213,22 @@ local function macroRefresh(b)
 	end
 	if not p then
 		p = b:CreateTexture(nil, "ARTWORK", nil, 1)
-		p:SetAllPoints(type(b.icon) == "table" and b.icon or b)
+		local icon = type(b.icon) == "table" and b.icon or nil
+		p:SetAllPoints(icon or b)
 		if b.IconMask and p.AddMaskTexture then p:AddMaskTexture(b.IconMask) end
+		if icon then -- (the library tints the icon it covers: the picture takes the same)
+			hooksecurefunc(icon, "SetVertexColor", function(_, ...) p:SetVertexColor(...) end)
+			if icon.SetDesaturated then hooksecurefunc(icon, "SetDesaturated", function(_, v) p:SetDesaturated(v) end) end
+		end
 		macroPics[b] = p
 	end
 	p:SetTexture(file)
 	p.wbIcon = file
 	local w, h = b:GetWidth(), b:GetHeight()
 	if w and h and h > 0 and w > h then p:SetTexCoord(0, 1, 0.5 - h / w / 2, 0.5 + h / w / 2) else p:SetTexCoord(0, 1, 0, 1) end
+	local icon = type(b.icon) == "table" and b.icon or nil -- (the icon's tint as it is now; the hooks above follow it after)
+	if icon and icon.GetVertexColor then p:SetVertexColor(icon:GetVertexColor()) end
+	if icon and icon.IsDesaturated then p:SetDesaturated(icon:IsDesaturated() and true or false) end
 	p:Show()
 end
 local function macroRefreshAll() for _, b in ipairs(wb.buttons) do macroRefresh(b) end end
@@ -229,10 +239,9 @@ macroWatch.wbJobs = true
 local classFile
 if UnitClass then classFile = select(2, UnitClass("player")) end
 if classFile == "WARLOCK" then
-	macroWatch:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
-	macroWatch:RegisterEvent("UPDATE_MACROS")
-	macroWatch:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
+	macroWatch:RegisterEvent("UPDATE_MACROS") -- (a macro renamed: its slot did not change, so the library says nothing)
 	macroWatch:SetScript("OnEvent", macroRefreshAll)
+	wb.updateHooks[#wb.updateHooks + 1] = function(b) macroRefresh(b) end
 else
 	macroRefresh = function(b) if macroPics[b] then macroPics[b]:Hide() end end
 end
