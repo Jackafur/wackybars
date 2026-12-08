@@ -2147,39 +2147,64 @@ do
 	A.cooldown:Clear()
 	check("... the box in /wbars unticked: nothing shines", not glowOn(A))
 	DB.noReady = nil
-	-- The game's own global cooldown flag (KeyUI read, Dec 8): a big cooldown with under 3 s left when its sweep starts (after
-	-- a /reload or a loading screen) still shines; a sweep the game calls the global cooldown never does.
-	local cds = {}
-	C_ActionBar.GetActionCooldown = function(slot) return cds[slot] or { isActive = false, isEnabled = true } end
+	-- After a loading screen (a /reload too) the first sweeps are cooldowns that were already running (KeyUI read, Dec 8;
+	-- the Dec 8 audit, findings 4 to 6): then, and only then, the game's own cooldown is read. One longer than a global
+	-- cooldown (and not flagged as one) that has really run out shines, even under 3 s; one cleared early doesn't.
+	local cds, reads = {}, 0
+	C_ActionBar.GetActionCooldown = function(slot) reads = reads + 1 return cds[slot] or { isActive = false, isEnabled = true } end
+	local function loaded(t) now = t M.fire("PLAYER_ENTERING_WORLD") end
 	stopAll()
-	cds[slotOf(A)] = { isActive = true, isEnabled = true, isOnGCD = false }
-	now = 600
+	loaded(600)
+	cds[slotOf(A)] = { isActive = true, isEnabled = true, isOnGCD = false, startTime = 482, duration = 120 }
 	A.cooldown:SetCooldown(482, 120) -- (2 s left)
 	now = 602
 	A.cooldown:Clear()
-	check("GCD flag: Death Coil back 2 s after a /reload (the game: not the global cooldown): it shines", glowOn(A) ~= nil)
+	check("after a /reload, Death Coil with 2 s left: back, it shines", glowOn(A) ~= nil)
 	stopAll()
-	cds[slotOf(A)] = { isActive = true, isEnabled = true, isOnGCD = true }
-	now = 700
+	loaded(650)
+	cds[slotOf(A)] = { isActive = true, isEnabled = true, isOnGCD = false, startTime = 532, duration = 120 }
+	A.cooldown:SetCooldown(532, 120)
+	now = 651
+	A.cooldown:Clear() -- (the bar paged, or a loss of control sweep took its place: 1 s left)
+	check("... that sweep cleared early (paged away, a stun's sweep): nothing", not glowOn(A))
+	loaded(700)
+	cds[slotOf(A)] = { isActive = true, isEnabled = true, isOnGCD = false, startTime = 700, duration = 1.5 }
 	A.cooldown:SetCooldown(700, 1.5)
 	now = 701.5
 	A.cooldown:Clear()
-	check("... a sweep the game calls the global cooldown: nothing", not glowOn(A))
-	cds[slotOf(A)] = { isActive = false, isEnabled = true, isOnGCD = false }
-	now = 800
-	A.cooldown:SetCooldown(800, 1.5)
-	now = 801.5
+	check("... a global cooldown the flag got wrong (Fear has nothing longer): nothing", not glowOn(A))
+	loaded(750)
+	cds[slotOf(A)] = { isActive = true, isEnabled = true, isOnGCD = true, startTime = 682, duration = 70 }
+	A.cooldown:SetCooldown(682, 70)
+	now = 752
 	A.cooldown:Clear()
-	check("... the game's flag without a running cooldown is not taken: the 3 s rule", not glowOn(A))
+	check("... flagged as the global cooldown: nothing", not glowOn(A))
+	now = 800 -- (well past the loading screen)
+	reads = 0
+	cds[slotOf(A)] = { isActive = true, isEnabled = true, isOnGCD = false, startTime = 798, duration = 120 }
+	A.cooldown:SetCooldown(798, 120)
+	A.cooldown:SetCooldown(798, 120)
+	check("... in play, the game's cooldown is never read (no cost on every sweep)", reads == 0)
+	now = 801
+	A.cooldown:Clear()
+	local SECRET, oldSecret = {}, rawget(_G, "issecretvalue")
+	rawset(_G, "issecretvalue", function(v) return v == SECRET end)
+	loaded(900)
+	cds[slotOf(A)] = { isActive = true, isEnabled = true, isOnGCD = false, startTime = SECRET, duration = SECRET }
+	A.cooldown:SetCooldown(782, 120)
+	now = 902
+	A.cooldown:Clear()
+	check("... its numbers hidden (a fight): the 3 s rule, no error", not glowOn(A) and #M.errors == 0)
+	rawset(_G, "issecretvalue", oldSecret)
 	C_ActionBar.GetActionCooldown = function() error("not a valid action slot") end
-	now = 900
-	A.cooldown:SetCooldown(900, 1.5)
-	now = 901.5
+	loaded(1000)
+	A.cooldown:SetCooldown(1000, 1.5)
+	now = 1001.5
 	A.cooldown:Clear()
 	local shortShone = glowOn(A) ~= nil
-	now = 1000
-	A.cooldown:SetCooldown(1000, 120)
-	now = 1120
+	now = 1010
+	A.cooldown:SetCooldown(1010, 120)
+	now = 1130
 	A.cooldown:Clear()
 	check("... the game's answer failing: the 3 s rule, no error", not shortShone and glowOn(A) ~= nil and #M.errors == 0)
 	stopAll()
