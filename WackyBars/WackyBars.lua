@@ -14,6 +14,21 @@
 -- between.
 local ADDON, ns = ...
 ns = ns or {} -- (the addon's table, shared with the feature files after this one in the TOC: ns.wb, end of file)
+-- Action slots are read through C_ActionBar (ns.ab, for the feature files too): the bare HasAction, GetActionTexture and
+-- GetActionText are only Blizzard's forwarders (Blizzard_DeprecatedActionBar, loaded while the CVar loadDeprecationFallbacks
+-- is on; its TOC: "They will be removed at the next expansion"). The bare name stays as the fallback for an older client.
+-- Looked up at each call, not kept, so the tests can swap them (Blizzard's own advice, RestrictedEnvironment.lua).
+do
+	local function pick(name)
+		local AB = C_ActionBar
+		return AB and AB[name] or _G[name]
+	end
+	ns.ab = {
+		has = function(slot) local f = pick("HasAction") return f ~= nil and f(slot) and true or false end,
+		texture = function(slot) local f = pick("GetActionTexture") if f then return f(slot) end end,
+		text = function(slot) local f = pick("GetActionText") if f then return f(slot) end end,
+	}
+end
 -- The buttons are Bartender4's (LibActionButton-1.0, in libs\): their secure state lives in attributes, so nothing the
 -- game reads before a protected action is written by WackyBars' own code. The game's ActionBarButtonTemplate, used until
 -- Nov 10, made every button "WackyBars' code" to the game (a right click got blocked; hovering in a fight, stance and
@@ -421,7 +436,7 @@ local function port()
 	-- A spare slot stays with its button once you put something in it; empty ones are handed out again, in order, so there
 	-- are enough to go round.
 	for id, slot in pairs(DB.spare) do
-		if not HasAction(slot) then DB.spare[id] = nil end
+		if not ns.ab.has(slot) then DB.spare[id] = nil end
 	end
 	for _, b in ipairs(buttons) do
 		local q = b.wb
@@ -438,7 +453,7 @@ local function port()
 			if q.bar.layerIndex == li and q.kind ~= "mirror" and q.kind ~= "move" and q.kind ~= "pet" and q.kind ~= "job"
 				and not q.slot and barOn(q.bar) and not q.bar.set.held
 				and not hiddenButton(b) and not spotGone(q.spot, q.bar) then
-				while pool[p] and (taken[pool[p]] or HasAction(pool[p])) do p = p + 1 end
+				while pool[p] and (taken[pool[p]] or ns.ab.has(pool[p])) do p = p + 1 end
 				if pool[p] then
 					q.slot, DB.spare[q.id], taken[pool[p]] = pool[p], pool[p], true
 				end

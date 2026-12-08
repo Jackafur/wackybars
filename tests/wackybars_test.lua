@@ -30,7 +30,13 @@ local overrides, written = {}, 0
 rawset(_G, "GetBindingAction", function(key, checkOverride) if checkOverride then error("override read") end return binds[key] or "" end)
 rawset(_G, "GetBindingKey", function(cmd) for k, c in pairs(binds) do if c == cmd then return k end end end)
 rawset(_G, "GetBindingText", function(k) return k end)
-rawset(_G, "HasAction", function(s) return actions[s] or false end)
+-- The bare action names are Blizzard's forwarders (Blizzard_DeprecatedActionBar, gone at the next expansion): here they still
+-- answer but count each call, and C_ActionBar answers the same. The end checks WackyBars called none of them.
+local bareCalls = {}
+local function bare(name, f) rawset(_G, name, function(...) bareCalls[#bareCalls + 1] = name return f(...) end) end
+bare("HasAction", function(s) return actions[s] or false end)
+bare("GetActionTexture", function() end)
+bare("GetActionText", function() end)
 rawset(_G, "SetBinding", function() written = written + 1 end)
 rawset(_G, "SaveBindings", function() written = written + 1 end)
 -- (per owner, as in the game: clearing one owner's keys leaves the others'; overrides is every owner's together, a priority
@@ -56,7 +62,8 @@ rawset(_G, "ClearOverrideBindings", function(o) byOwner[o] = nil merge() end)
 local drivers = {}
 rawset(_G, "RegisterStateDriver", function(f, state, v) drivers[f] = drivers[f] or {}; drivers[f][state] = v end)
 rawset(_G, "UnregisterStateDriver", function(f, state) if drivers[f] then drivers[f][state] = nil end end)
-rawset(_G, "C_ActionBar", { GetOverrideBarIndex = function() return 14 end, GetVehicleBarIndex = function() return 12 end })
+rawset(_G, "C_ActionBar", { GetOverrideBarIndex = function() return 14 end, GetVehicleBarIndex = function() return 12 end,
+	HasAction = function(s) return actions[s] or false end, GetActionTexture = function() end, GetActionText = function() end })
 rawset(_G, "C_Texture", { GetAtlasInfo = function() return {} end })
 rawset(_G, "RANGE_INDICATOR", "*")
 local combat = false
@@ -891,13 +898,13 @@ do
 	-- of them) its gamepad bar too, which keeps the pet's whole default layout out of sight
 	local gamepad = {}
 	local asked = {}
-	rawset(_G, "C_ActionBar", { GetPetActionPetBarIndices = function(id, set)
+	rawset(_G, "C_ActionBar", setmetatable({ GetPetActionPetBarIndices = function(id, set)
 		asked[#asked + 1] = set
 		local out = {}
 		for i = 1, 10 do if bar[i] and bar[i].id == id then out[#out + 1] = i end end
 		if set ~= 1 then for i = 1, 10 do if gamepad[i] and gamepad[i].id == id then out[#out + 1] = i end end end
 		if #out > 0 then return out end
-	end })
+	end }, { __index = saved.C_ActionBar }))
 	rawset(_G, "C_PetInfo", { IsPetActionPassive = function(id) return id == 999 end })
 	local function said() return M.printed and M.printed[#M.printed] or "" end
 	-- his keys: Alt + side 1 and 2 (pet slots 1 and 2) and Alt + side 3 on pet slot 5
@@ -1872,7 +1879,7 @@ do
 	end
 	local sA, sB = select(2, plain:GetAction()), select(2, shiftB:GetAction())
 	local pics = { [sA] = 136197, [sB] = 136200, [45] = 136300 } -- (45: Action Bar 5 button 9, on Caps Lock, no WackyBars spot)
-	rawset(_G, "GetActionTexture", function(slot) return pics[slot] end)
+	C_ActionBar.GetActionTexture = function(slot) return pics[slot] end
 	local function icon(parent, x, pic)
 		local t = M.newObj("Texture", nil, parent)
 		rawset(t, "__pic", pic)
@@ -2735,17 +2742,32 @@ do -- a macro named SelfDevour shows our picture
 		if kind == "action" and type(slot) == "number" then b, at = o, slot break end
 	end
 	local name = "SelfDevour"
-	rawset(_G, "GetActionText", function(slot) if slot == at then return name end end)
+	C_ActionBar.GetActionText = function(slot) if slot == at then return name end end
 	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
 	local p = b and jobs.macroPic(b)
 	check("a macro named SelfDevour: our picture on its button", p and p.__shown and p.wbIcon:find("selfdevour", 1, true))
 	name = "Shoot"
 	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
 	check("... gone when the slot holds another macro", p and not p.__shown)
-	rawset(_G, "GetActionText", nil)
+	C_ActionBar.GetActionText = function() end
+end
+
+do -- an older client without C_ActionBar's names: the bare ones still answer
+	local saved = C_ActionBar
+	rawset(_G, "C_ActionBar", {})
+	local n = #bareCalls
+	local ab = wbNs.ab
+	check("no C_ActionBar.HasAction: the bare HasAction answers", ab and ab.has(1) == true and ab.has(3) == false and #bareCalls == n + 2)
+	rawset(_G, "HasAction", nil)
+	check("... and neither: nothing there, no error", ab and ab.has(1) == false and ab.texture(1) == nil and ab.text(1) == nil)
+	bare("HasAction", function(s) return actions[s] or false end)
+	rawset(_G, "C_ActionBar", saved)
+	for i = #bareCalls, n + 1, -1 do bareCalls[i] = nil end -- (those were asked for)
 end
 
 objMt.__index = baseIndex -- (the fake game as it was)
+check("no bare action names called (C_ActionBar's own)", #bareCalls == 0)
+if #bareCalls > 0 then out("  first: " .. bareCalls[1]) end
 check("saved bindings never written", written == 0)
 check("no errors", #M.errors == 0)
 for _, e in ipairs(M.errors) do out(e) end

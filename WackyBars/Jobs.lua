@@ -56,7 +56,7 @@ local function movePic(b)
 end
 local function slotFull(b)
 	local s = b.wb.kind ~= "job" and b.wb.slot
-	return s and HasAction(s) and true or false
+	return s and ns.ab.has(s) or false
 end
 -- the key as the button would write it: the spot's label, with s / c / a in front on a modifier bar when labels show it
 local function keyLabel(b)
@@ -202,7 +202,7 @@ local macroPics = {}
 local function macroRefresh(b)
 	local kind, slot
 	if b.GetAction then kind, slot = b:GetAction() end -- (the library's own: the slot it shows now, paged bars too)
-	local name = kind == "action" and type(slot) == "number" and GetActionText and GetActionText(slot)
+	local name = kind == "action" and type(slot) == "number" and ns.ab.text(slot)
 	local file = name and MACRO_PICS[name]
 	local p = macroPics[b]
 	if not file then

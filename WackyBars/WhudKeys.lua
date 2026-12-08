@@ -119,7 +119,7 @@ local function keysByPicture()
 	-- then the order above (the plain keyboard first).
 	local best = {}
 	for _, e in ipairs(list) do
-		local p = GetActionTexture(e[1])
+		local p = ns.ab.texture(e[1])
 		if not secret(p) and p ~= nil and type(e[2]) == "string" and e[2] ~= "" then
 			local score = rankOf(e[1]) * 2 + (e[3] and 1 or 0)
 			if not best[p] or score < best[p].score then best[p] = { score = score, key = e[2] } end
