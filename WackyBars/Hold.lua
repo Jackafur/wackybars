@@ -119,7 +119,7 @@ end
 
 wb.optionRows[#wb.optionRows + 1] = {
 	label = "Hypershift bar only while you hold Hypershift (Naga blue profile)",
-	tab = "held", group = "Bars that show only while you hold a key",
+	grid = { "Hyper" }, -- (the Bars tab's Only while held column; the label shows when you hover the box)
 	get = function() local DB = wb.db() return DB and not DB.hyperAlways end,
 	set = function(v) local DB = wb.db() DB.hyperAlways, DB.hyperEnd = (not v) or nil, nil end,
 }
@@ -179,13 +179,13 @@ wb.applyHooks[#wb.applyHooks + 1] = fillMods
 wb.modeHooks[#wb.modeHooks + 1] = fillMods
 wb.optionRows[#wb.optionRows + 1] = {
 	label = "Shift and Ctrl bars only while you hold Shift or Ctrl",
-	tab = "held", group = "Bars that show only while you hold a key",
+	grid = { "Shift", "Ctrl" }, gridNote = { Shift = "with Ctrl", Ctrl = "with Shift" }, -- (one setting, a box on each row)
 	get = function() local DB = wb.db() return DB and not DB.modsAlways end,
 	set = function(v) wb.db().modsAlways = (not v) or nil end,
 }
 wb.optionRows[#wb.optionRows + 1] = {
 	label = "Alt keyboard bar only while you hold Alt",
-	tab = "held", group = "Bars that show only while you hold a key",
+	grid = { "Alt" }, gridNote = { Alt = "keyboard bar" },
 	get = function() local DB = wb.db() return DB and DB.altHeld and true or false end,
 	set = function(v) wb.db().altHeld = v and true or nil end,
 }
@@ -347,8 +347,8 @@ end
 wb.applyHooks[#wb.applyHooks + 1] = fillCaps
 wb.modeHooks[#wb.modeHooks + 1] = fillCaps
 wb.optionRows[#wb.optionRows + 1] = {
-	label = "Caps bars: hold Caps and your keys cast on your focus",
-	tab = "held", group = "Focus", hint = "Another key to hold: /wbars capskey KEY",
+	label = "Focus bars: hold Caps and your keys cast on your focus",
+	tab = "bars", hint = "Another key to hold: /wbars capskey KEY",
 	get = function() local DB = wb.db() return DB and DB.capsHold and true or false end,
 	set = function(v) wb.db().capsHold = v and true or nil end,
 }
@@ -431,7 +431,7 @@ focusEvents:SetScript("OnEvent", function(_, event)
 end)
 wb.optionRows[#wb.optionRows + 1] = {
 	label = "Focus keys: [ sets your focus, ] clears it (no bar button needed)",
-	tab = "held", group = "Focus", hint = "Other keys: /wbars focuskeys SET CLEAR",
+	tab = "keys", group = "Focus", last = true, hint = "Other keys: /wbars focuskeys SET CLEAR",
 	get = function() local DB = wb.db() return DB and DB.focusKeys and true or false end,
 	set = function(v)
 		focusKeys() -- (a setting saved the old way: its keys moved to their own field first)

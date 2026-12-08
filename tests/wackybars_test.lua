@@ -608,7 +608,7 @@ local boxes = {}
 for _, f in ipairs(M.frames) do
 	if M.inOptions(f) and f.__template == "UICheckButtonTemplate" then boxes[#boxes + 1] = f end
 end
-local shiftBox = boxes[4] -- (Plain keyboard, Plain mouse, Plain Caps, Shift keyboard, ...)
+local shiftBox = boxes[3] -- (Plain keyboard, Plain mouse, Shift keyboard, ...: Plain has no Only while held box)
 shiftBox.__scripts.OnClick(shiftBox)
 check("the Shift keyboard box switches that bar off", DB.off.Shift and not _G.WackyBarsShift:IsShown())
 shiftBox.__scripts.OnClick(shiftBox)
@@ -639,8 +639,14 @@ DB.noEdges, DB.noWheel = nil, nil
 SlashCmdList.WACKYBARS("status")
 check("back on: they come back", _G.WackyBarsMousePlainWheel.__shown and _G.WackyBarsMousePlain.__h == h0)
 
--- The Caps key off per bar (the Caps column): gone from that bar only, its row closes up, no key, no spare slot.
-local capsBox = boxes[3]
+-- The Caps key off per bar (Keys tab, Caps Lock button on: a box per keyboard bar): gone from that bar only, its row closes
+-- up, no key, no spare slot.
+local capsBox
+for _, f in ipairs(M.frames) do
+	if M.inOptions(f) and f.__kind == "CreateFontString" and f.__text == "Plain" and f.__points[1][1] == "LEFT" then
+		capsBox = f.__points[1][2]
+	end
+end
 local w0, a0, sw0 = _G.WackyBarsPlain.__w, x("WackyBarsPlainA"), _G.WackyBarsShift.__w
 check("the Caps column starts ticked", capsBox.__checked ~= false and DB.noCaps == nil)
 capsBox.__scripts.OnClick(capsBox)
@@ -1762,7 +1768,7 @@ do
 	if not opts.__shown then SlashCmdList.WACKYBARS("") end
 	local box
 	for _, o in ipairs(M.frames) do
-		if M.inOptions(o) and o.__text == "Panic flash (escape spells pulse under 30% health)" then box = o.__points[1][2] end
+		if M.inOptions(o) and o.__text == "Panic flash" then box = o.__points[1][2] end
 	end
 	box.__scripts.OnClick(box)
 	combat = true
@@ -1819,7 +1825,7 @@ do
 		for _, o in ipairs(M.frames) do if o.__events[e] and o.__scripts.OnEvent then return true end end
 		return false
 	end
-	local label = "Proc light (Revelation up: the spells to spend it on pulse)"
+	local label = "Proc light"
 	local function box()
 		local opts = _G.WackyBarsOptions
 		if not opts.__shown then SlashCmdList.WACKYBARS("") end
@@ -1833,7 +1839,7 @@ do
 	check("... off by default: your buffs aren't listened to, nothing lights", DB.procLight == nil
 		and not listening("UNIT_AURA") and not lit(A))
 	local b = box()
-	check("... its box sits on the Extras tab", b ~= nil)
+	check("... its box sits on the Alerts tab", b ~= nil)
 	b.__scripts.OnClick(b)
 	check("ticked: your buffs are listened to, Revelation already up lights Shadow Bolt, not Death Coil",
 		DB.procLight == true and listening("UNIT_AURA") and lit(A) and not lit(B))
@@ -2737,8 +2743,11 @@ do
 		and _G.WackyBarsAltSpace.wb.spot.wide == 4 and _G.WackyBarsShiftB == nil and _G.WackyBarsPlainSpace == nil)
 end
 
--- The /wbars window's four tabs (his "we might have to make wbars menu better now", Nov 26): Bars, Held keys and focus,
--- Looks, Extras; each box on the page of its tab, one page showing at a time, a /wbars word per tab, the Caps column renamed.
+-- The /wbars window (his "we might have to make wbars menu better now", Nov 26; Dec 8, his "its a bit confusing and random":
+-- four tabs that each answer one question). Bars: which bars show and when (Keyboard, Mouse and Only while held columns, a
+-- row per bar, the Focus bars, Snap, Profiles). Keys: which buttons the bars have and what the keys do (Caps Lock button,
+-- edges, wheel click, stagger, the movement keys, Focus keys, the pet bar). Look. Alerts: the four flashes, a grey line each
+-- saying when it lights up. Every box keeps its saved setting; the old tab words still work.
 do
 	local opts = _G.WackyBarsOptions
 	if opts.__shown then SlashCmdList.WACKYBARS("") end
@@ -2755,36 +2764,14 @@ do
 	for _, o in ipairs(M.frames) do
 		if o.__parent == opts and o.__template == "PanelTopTabButtonTemplate" then tabs[#tabs + 1] = o end
 	end
-	check("... and four tabs along the top, as QuietHUD's window: Bars, Held keys and focus, Looks, Extras", #tabs == 4
-		and tabs[1].__text == "Bars" and tabs[2].__text == "Held keys and focus" and tabs[3].__text == "Looks"
-		and tabs[4].__text == "Extras" and opts.numTabs == 4 and tabs[1].__points[1][2] == 51)
-	local bars, held, looks, extras = headPage["Keyboard"], headPage["Focus"], headPage["Look"], headPage["Pet bar"]
+	check("... and four tabs along the top, as QuietHUD's window: Bars, Keys, Look, Alerts", #tabs == 4
+		and tabs[1].__text == "Bars" and tabs[2].__text == "Keys" and tabs[3].__text == "Look"
+		and tabs[4].__text == "Alerts" and opts.numTabs == 4 and tabs[1].__points[1][2] == 51)
+	local bars, keys, look, alerts = headPage["Keyboard"], headPage["Movement keys"], headPage["Look"], headPage["Panic flash"]
 	local function shownOnly(p)
 		for _, q in ipairs(pageList) do if q.__shown ~= (q == p) then return false end end
 		return p ~= nil
 	end
-	SlashCmdList.WACKYBARS("")
-	check("/wbars opens on Bars the first time", opts.__shown and shownOnly(bars) and opts.selectedTab == 1)
-	check("Bars: the bar boxes' columns, the Caps column now Caps Lock button (not mixed up with the Caps bars), Hypershift,"
-		.. " edges, wheel click, snap", headPage["Mouse"] == bars and headPage["Caps Lock button"] == bars
-		and headPage["Caps"] == nil and headPage["Hypershift"] == bars and headPage["Edge buttons (E1, E2)"] == bars
-		and headPage["Wheel click button"] == bars and headPage["Snap when moving bars (like Edit Mode)"] == bars
-		and headPage["Caps bars: on the Held keys and focus tab."] == bars)
-	check("Held keys and focus: the three held-bar boxes under one heading, the Caps bars and the focus keys under Focus",
-		held ~= nil and held ~= bars and headPage["Bars that show only while you hold a key"] == held
-		and headPage["Hypershift bar only while you hold Hypershift (Naga blue profile)"] == held
-		and headPage["Shift and Ctrl bars only while you hold Shift or Ctrl"] == held
-		and headPage["Alt keyboard bar only while you hold Alt"] == held
-		and headPage["Caps bars: hold Caps and your keys cast on your focus"] == held
-		and headPage["Focus keys: [ sets your focus, ] clears it (no bar button needed)"] == held)
-	check("... the settings only a /wbars word reaches say their word under their box",
-		headPage["Another key to hold: /wbars capskey KEY"] == held and headPage["Other keys: /wbars focuskeys SET CLEAR"] == held)
-	check("Looks: the look, bar art, staggered rows, labels, and the movement keys together (which keys, arrows, icons)",
-		looks ~= nil and headPage["Bar art (the faint wing in empty buttons)"] == looks
-		and headPage["Staggered keyboard rows"] == looks and headPage["Show the modifier in labels (sQ, cQ, aQ, h1)"] == looks
-		and headPage["Movement keys"] == looks and headPage["Which keys"] == looks and headPage["Arrows"] == looks
-		and headPage["Movement keys as icons (else faint arrows)"] == looks
-		and headPage["How bars fade and show: QuietHUD (if installed), Action bars page."] == looks)
 	local function y(text)
 		for _, o in ipairs(M.frames) do
 			if M.inOptions(o) and o.__text == text then
@@ -2793,13 +2780,83 @@ do
 			end
 		end
 	end
-	check("Extras: the flashes, then Profiles under them, then the pet bar's button", extras ~= nil
-		and headPage["Panic flash (escape spells pulse under 30% health)"] == extras
-		and headPage["Ready shine (a big cooldown's button shines once when it comes back)"] == extras
-		and headPage["Interrupt nudge (your target casts: the spells that stop it pulse)"] == extras
-		and headPage["Profiles"] == extras and _G.WackyBarsProfilePick.__parent == extras
-		and y("Profiles") < y("Interrupt nudge (your target casts: the spells that stop it pulse)")
-		and y("Pet bar") < y("Profiles"))
+	-- a box by its label on a page, or by its place
+	local function boxOn(page, label)
+		for _, o in ipairs(M.frames) do
+			if o.__parent == page and o.__kind == "CreateFontString" and o.__text == label and o.__points[1][1] == "LEFT" then
+				return o.__points[1][2]
+			end
+		end
+	end
+	local function boxAt(page, x, yy)
+		for _, o in ipairs(M.frames) do
+			local pt = o.__points[1]
+			if o.__parent == page and o.__template == "UICheckButtonTemplate" and pt and pt[2] == x and pt[3] == yy then return o end
+		end
+	end
+	SlashCmdList.WACKYBARS("")
+	check("/wbars opens on Bars the first time", opts.__shown and shownOnly(bars) and opts.selectedTab == 1)
+	check("Bars: Keyboard, Mouse and Only while held over a row per bar, Hypershift a row, then the Focus bars, Snap, Profiles",
+		bars ~= nil and headPage["Mouse"] == bars and headPage["Only while held"] == bars and headPage["Hypershift"] == bars
+		and headPage["Focus bars: hold Caps and your keys cast on your focus"] == bars
+		and headPage["Another key to hold: /wbars capskey KEY"] == bars
+		and headPage["Snap when moving bars (like Edit Mode)"] == bars and headPage["Profiles"] == bars
+		and _G.WackyBarsProfilePick.__parent == bars
+		and y("Hypershift") < y("Alt") and y("Focus bars: hold Caps and your keys cast on your focus") < y("Hypershift")
+		and y("Snap when moving bars (like Edit Mode)") < y("Focus bars: hold Caps and your keys cast on your focus")
+		and y("Profiles") < y("Snap when moving bars (like Edit Mode)"))
+	check("... no Caps Lock button column, no pointer to another tab, no Held tab's heading", headPage["Caps Lock button"] == nil
+		and headPage["Caps bars: on the Held keys and focus tab."] == nil and headPage["Bars that show only while you hold a key"] == nil)
+	-- the Only while held column: Plain has none, Shift and Ctrl share one setting, Alt is the keyboard bar's, Hypershift's
+	local hs, hc, ha, hh = boxAt(bars, 332, -110), boxAt(bars, 332, -136), boxAt(bars, 332, -162), boxAt(bars, 332, -188)
+	check("... Only while held: a box on the Shift, Ctrl, Alt and Hypershift rows, none on Plain", hs and hc and ha and hh
+		and boxAt(bars, 332, -84) == nil and headPage["with Ctrl"] == bars and headPage["with Shift"] == bars
+		and headPage["keyboard bar"] == bars)
+	local was = DB.modsAlways
+	hs.__scripts.OnClick(hs)
+	check("... Shift's box sets the Shift and Ctrl bars together, and Ctrl's box shows it", (DB.modsAlways or false) ~= (was or false)
+		and hc.__checked == hs.__checked)
+	hc.__scripts.OnClick(hc)
+	check("... Ctrl's box sets them back", (DB.modsAlways or false) == (was or false) and hc.__checked == hs.__checked)
+	local altWas, hyperWas = DB.altHeld, DB.hyperAlways
+	ha.__scripts.OnClick(ha)
+	hh.__scripts.OnClick(hh)
+	check("... Alt's box is the Alt keyboard bar's, Hypershift's the Hypershift bar's", (DB.altHeld or false) ~= (altWas or false)
+		and (DB.hyperAlways or false) ~= (hyperWas or false))
+	ha.__scripts.OnClick(ha)
+	hh.__scripts.OnClick(hh)
+	local tipText
+	rawset(GameTooltip, "SetText", function(_, t) tipText = t end)
+	if hh.__scripts.OnEnter then hh.__scripts.OnEnter(hh) end
+	check("... hovering one says what it does", tipText == "Hypershift bar only while you hold Hypershift (Naga blue profile)")
+	if hh.__scripts.OnLeave then hh.__scripts.OnLeave(hh) end
+	check("Keys: Caps Lock button on each keyboard bar, edges, wheel click, stagger, the movement keys together, Focus keys,"
+		.. " the pet bar", keys ~= nil and keys ~= bars and headPage["Caps Lock button on"] == keys
+		and headPage["Edge buttons (E1, E2)"] == keys and headPage["Wheel click button"] == keys
+		and headPage["Staggered keyboard rows"] == keys and headPage["Which keys"] == keys and headPage["Arrows"] == keys
+		and headPage["Movement keys as icons (else faint arrows)"] == keys
+		and headPage["Focus keys: [ sets your focus, ] clears it (no bar button needed)"] == keys
+		and headPage["Other keys: /wbars focuskeys SET CLEAR"] == keys and headPage["Pet bar"] == keys
+		and y("Movement keys as icons (else faint arrows)") < y("Arrows")
+		and y("Focus keys: [ sets your focus, ] clears it (no bar button needed)") < y("Movement keys as icons (else faint arrows)")
+		and y("Pet bar") < y("Focus keys: [ sets your focus, ] clears it (no bar button needed)"))
+	local capsShift = boxOn(keys, "Shift")
+	capsShift.__scripts.OnClick(capsShift)
+	check("... the Caps Lock button's Shift box takes it off the Shift keyboard bar only", DB.noCaps and DB.noCaps.Shift
+		and not DB.noCaps.Plain)
+	capsShift.__scripts.OnClick(capsShift)
+	check("... and back", DB.noCaps == nil)
+	check("Look: the look, bar art, the modifier in labels, where fading lives", look ~= nil and look ~= keys
+		and headPage["Bar art (the faint wing in empty buttons)"] == look
+		and headPage["Show the modifier in labels (sQ, cQ, aQ, h1)"] == look
+		and headPage["How bars fade and show: QuietHUD (if installed), Action bars page."] == look)
+	check("Alerts: Panic flash, Proc light, Ready shine, Interrupt nudge, a grey line under each saying when it lights up",
+		alerts ~= nil and headPage["Proc light"] == alerts and headPage["Ready shine"] == alerts
+		and headPage["Interrupt nudge"] == alerts and headPage["Under 30% health: your escape spells pulse."] == alerts
+		and headPage["Revelation up (warlock): the spells to spend it on pulse."] == alerts
+		and headPage["A big cooldown comes back: its button shines once."] == alerts
+		and headPage["Your enemy target casts: the spells that can stop it pulse."] == alerts
+		and y("Proc light") < y("Panic flash") and y("Interrupt nudge") < y("Ready shine"))
 	check("one heading per group (Focus once, Movement keys once)", (function()
 		local n = { Focus = 0, ["Movement keys"] = 0 }
 		for _, o in ipairs(M.frames) do if M.inOptions(o) and n[o.__text] then n[o.__text] = n[o.__text] + 1 end end
@@ -2819,17 +2876,26 @@ do
 	end)())
 	check("the window fits the game's screen (768 high at the default UI scale): under 420 high", opts.__h < 420 and opts.__h > 300)
 	tabs[3].__scripts.OnClick(tabs[3])
-	check("a click on the Looks tab shows that page only", shownOnly(looks) and opts.selectedTab == 3)
+	check("a click on the Look tab shows that page only", shownOnly(look) and opts.selectedTab == 3)
 	SlashCmdList.WACKYBARS("")
 	SlashCmdList.WACKYBARS("")
-	check("closed and opened again: still on Looks", opts.__shown and shownOnly(looks))
-	SlashCmdList.WACKYBARS("held")
-	check("/wbars held goes to Held keys and focus while the window is open", opts.__shown and shownOnly(held) and opts.selectedTab == 2)
+	check("closed and opened again: still on Look", opts.__shown and shownOnly(look))
+	SlashCmdList.WACKYBARS("keys")
+	check("/wbars keys goes to Keys while the window is open", opts.__shown and shownOnly(keys) and opts.selectedTab == 2)
 	SlashCmdList.WACKYBARS("")
-	SlashCmdList.WACKYBARS("extras")
-	check("/wbars extras opens the window on Extras", opts.__shown and shownOnly(extras))
+	SlashCmdList.WACKYBARS("alerts")
+	check("/wbars alerts opens the window on Alerts", opts.__shown and shownOnly(alerts))
+	SlashCmdList.WACKYBARS("look")
+	check("/wbars look: Look", opts.__shown and shownOnly(look))
 	SlashCmdList.WACKYBARS("bars")
 	check("/wbars bars: back on Bars", opts.__shown and shownOnly(bars))
+	SlashCmdList.WACKYBARS("extras")
+	local oldExtras = shownOnly(alerts)
+	SlashCmdList.WACKYBARS("looks")
+	local oldLooks = shownOnly(look)
+	SlashCmdList.WACKYBARS("held")
+	check("the old words still go to where their things are now (extras: Alerts, looks: Look, held: Bars)", oldExtras
+		and oldLooks and shownOnly(bars))
 	check("... the Profiles row's own box stays hidden through the tab switches", _G.WackyBarsProfilePick.__points[1][2].__shown == false)
 	-- under every tab: the three buttons and the size note sit on the window itself
 	local foot = {}
@@ -2844,7 +2910,7 @@ do
 	check("the old words still work (/wbars stagger)", (DB.stagger or false) ~= (was or false))
 	SlashCmdList.WACKYBARS("stagger")
 	SlashCmdList.WACKYBARS("nonsense")
-	check("an unknown word lists the words, the tab words too", (M.printed[#M.printed] or ""):find("bars, held, looks or extras", 1, true)
+	check("an unknown word lists the words, the tab words too", (M.printed[#M.printed] or ""):find("bars, keys, look or alerts", 1, true)
 		and (M.printed[#M.printed] or ""):find("capskey", 1, true))
 	SlashCmdList.WACKYBARS("")
 end

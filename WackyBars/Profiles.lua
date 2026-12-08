@@ -162,7 +162,7 @@ local function tip(self)
 	GameTooltip:AddLine("Changes you make go into the profile you are on. Save: a new one, or Delete.", 0.7, 0.7, 0.7, true)
 	GameTooltip:Show()
 end
--- The row: WackyBars made a box labelled Profiles on its Extras tab, in the place it keeps for this file, and handed the
+-- The row: WackyBars made a box labelled Profiles on its Bars tab, in the place it keeps for this file, and handed the
 -- box and its label back (ROW.box, ROW.text); the box goes, the label lines up with Look, Arrows and Pet bar, and the name
 -- button and Save sit where their buttons do, on the same tab as the box.
 local ROW
@@ -193,10 +193,10 @@ local function decorate()
 end
 
 -- (the row's place: WackyBars asks get each time the window shows or the bars are applied, which is when the row is made and
--- kept up to date; were the box ever left, a click on it is the name button's click; last: under the Extras tab's boxes)
+-- kept up to date; were the box ever left, a click on it is the name button's click; last: under the Bars tab's boxes)
 ROW = {
 	label = LABEL,
-	tab = "extras", last = true,
+	tab = "bars", last = true,
 	get = function()
 		decorate()
 		return false

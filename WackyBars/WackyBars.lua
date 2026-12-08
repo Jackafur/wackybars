@@ -2273,12 +2273,15 @@ function WackyBars_ToggleMove()
 end
 
 -- The options window, four tabs along the top as in QuietHUD's window (his "we might have to make wbars menu better now",
--- Nov 26: the one page had grown to about 885 high, taller than the game's screen at the default UI scale): Bars (which
--- bars show, which buttons are on them), Held keys and focus (bars that show only while a key is held, the Caps bars, the
--- focus keys), Looks (the look, labels, the movement keys) and Extras (the flashes, Profiles, the pet bar). Move bars,
--- Edit keys and Reset places sit under every tab. toggleOptions(tab) opens the window on that tab (/wbars looks).
+-- Nov 26: the one page had grown to about 885 high, taller than the game's screen at the default UI scale). Since Dec 8
+-- (his "its a bit confusing and random") each tab answers one question: Bars (which bars show and when: Keyboard, Mouse and
+-- Only while held over a row per bar, the Focus bars, Snap, Profiles), Keys (which buttons the bars have and what the keys
+-- do: Caps Lock button, edges, wheel click, stagger, the movement keys, Focus keys, the pet bar), Look, and Alerts (the
+-- flashes, a grey line each saying when it lights up). Move bars, Edit keys and Reset places sit under every tab.
+-- toggleOptions(tab) opens the window on that tab (/wbars keys); the old words go where their things are now.
 local options
 local function toggleOptions(tab)
+	local OLD_TABS = { held = "bars", looks = "look", extras = "alerts" }
 	if not options then
 		local ok, w = pcall(CreateFrame, "Frame", "WackyBarsOptions", UIParent, "ButtonFrameTemplate")
 		local framed = ok and w and w.SetTitle and type(w.Inset) == "table"
@@ -2310,7 +2313,7 @@ local function toggleOptions(tab)
 		-- A page per tab: a frame over the whole window that holds that tab's boxes, so showing a tab is showing its page.
 		-- The helpers below build into `page`, at places counted from the window's top left; low is how far down each
 		-- page reaches (the tallest one sets the window's height).
-		local TABS = { { "bars", "Bars" }, { "held", "Held keys and focus" }, { "looks", "Looks" }, { "extras", "Extras" } }
+		local TABS = { { "bars", "Bars" }, { "keys", "Keys" }, { "look", "Look" }, { "alerts", "Alerts" } }
 		local pages, low, page = {}, {}, nil
 		for _, t in ipairs(TABS) do
 			local p = CreateFrame("Frame", nil, options)
@@ -2318,16 +2321,18 @@ local function toggleOptions(tab)
 			pages[t[1]] = p
 		end
 		local controls = {}
+		-- (the window is as wide as its longest box label or line: his "probably fix width", Nov 11, when Ready shine's and
+		-- Interrupt nudge's ran out of it)
+		local widest = 400
 		local function text(x, y, s, font)
 			local t = page:CreateFontString(nil, "OVERLAY", font or "GameFontNormal")
 			t:SetPoint("TOPLEFT", x, y)
 			t:SetText(s)
 			low[page] = math.min(low[page] or 0, y - 14)
+			local tw = t:GetStringWidth()
+			if page ~= options and type(tw) == "number" then widest = math.max(widest, x + tw + 24) end
 			return t
 		end
-		-- (the window is as wide as its longest box label: his "probably fix width", Nov 11, when Ready shine's and Interrupt
-		-- nudge's ran out of it)
-		local widest = 400
 		local function check(x, y, label, get, set)
 			local c = CreateFrame("CheckButton", nil, page, "UICheckButtonTemplate")
 			c:SetPoint("TOPLEFT", x, y)
@@ -2360,8 +2365,10 @@ local function toggleOptions(tab)
 			return b
 		end
 
-		-- BARS: a box per bar, keyboard and mouse side by side, one row per modifier; Hypershift under them; then which
-		-- buttons are on them. How they fade, show on mouse over or in a fight is set in QuietHUD, with your other bars.
+		-- BARS: which bars show and when. A box per bar, keyboard and mouse side by side, a row per modifier and one for
+		-- Hypershift; the Only while held column holds Hold.lua's boxes (their rows name the grid rows they sit on: r.grid,
+		-- with a grey word after the box, r.gridNote; hovering one shows its row's whole label). Then the feature files' Bars
+		-- rows (the Focus bars), Snap, Profiles. How they fade, show on mouse over or in a fight is set in QuietHUD.
 		page = pages.bars
 		local function barById(id)
 			for _, bar in ipairs(wbBars) do if bar.id == id then return bar end end
@@ -2370,38 +2377,90 @@ local function toggleOptions(tab)
 			local bar = barById(id)
 			if bar then check(x, y, name or "", function() return barOn(bar) end, function(v) DB.off[bar.id] = (not v) or nil end) end
 		end
+		local heldRows = {}
+		for _, r in ipairs(ns.wb and ns.wb.optionRows or {}) do
+			for _, id in ipairs(r.grid or {}) do heldRows[id] = r end
+		end
+		local function heldBox(y, id)
+			local r = heldRows[id]
+			if not r then return end
+			local c = check(332, y, "", r.get, r.set)
+			c:SetScript("OnEnter", function(self)
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+				GameTooltip:SetText(r.label)
+				GameTooltip:Show()
+			end)
+			c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+			local note = r.gridNote and r.gridNote[id]
+			if note then text(362, y - 8, note, "GameFontDisableSmall") end
+		end
 		text(140, -72, "Keyboard", "GameFontHighlightSmall")
 		text(246, -72, "Mouse", "GameFontHighlightSmall")
-		-- (was "Caps": next to the Caps bars that read as a third kind of bar; it is the Caps Lock key's own button on each
-		-- keyboard bar. Centred over its boxes.)
-		local capsHead = text(300, -72, "Caps Lock button", "GameFontHighlightSmall")
-		capsHead:ClearAllPoints()
-		capsHead:SetPoint("TOP", page, "TOPLEFT", 348, -72)
+		local heldHead = text(300, -72, "Only while held", "GameFontHighlightSmall")
+		heldHead:ClearAllPoints()
+		heldHead:SetPoint("TOP", page, "TOPLEFT", 345, -72) -- (centred over its boxes)
 		for i, L in ipairs(LAYERS) do
 			local y = -84 - (i - 1) * 26
 			text(24, y - 6, L.mod == "" and "Plain" or L.id, "GameFontHighlight")
 			barBox(150, y, L.id)
 			barBox(246, y, "Mouse" .. L.id)
-			-- (the keyboard bar's two-wide Caps key: unticked, it's gone from that bar and the row closes up)
-			check(332, y, "", function() return not (DB.noCaps and DB.noCaps[L.id]) end, function(v)
-				DB.noCaps = DB.noCaps or {}
-				DB.noCaps[L.id] = (not v) or nil
-				if not next(DB.noCaps) then DB.noCaps = nil end
-			end)
+			heldBox(y, L.id)
 		end
 		local below = -84 - #LAYERS * 26
-		barBox(20, below, "MouseHyper", "Hypershift")
-		text(24, below - 36, "Caps bars: on the Held keys and focus tab.", "GameFontDisableSmall") -- (clear of Hypershift's box)
-		check(20, below - 56, "Edge buttons (E1, E2)", function() return not DB.noEdges end,
-			function(v) DB.noEdges = (not v) or nil end)
-		check(200, below - 56, "Wheel click button", function() return not DB.noWheel end,
-			function(v) DB.noWheel = (not v) or nil end)
-		check(20, below - 82, "Snap when moving bars (like Edit Mode)", function() return not DB.noSnap end,
-			function(v) DB.noSnap = (not v) or nil; if moving then drawGrid() end end)
+		text(24, below - 6, "Hypershift", "GameFontHighlight")
+		barBox(246, below, "MouseHyper")
+		heldBox(below, "Hyper")
 
-		-- LOOKS: the look, the bar art, the rows and the labels; then the movement keys (which keys, how strong their
-		-- arrows are, and the feature files' boxes about them).
-		page = pages.looks
+		-- KEYS: which buttons the bars have (the Caps Lock key's own two-wide button per keyboard bar, unticked: gone from
+		-- that bar and its row closes up; the edge and wheel click buttons; the stagger), then the movement keys (which keys,
+		-- how strong their arrows are, and Jobs.lua's box about them), then the feature files' Keys rows (Focus keys) and the
+		-- pet bar.
+		page = pages.keys
+		text(24, -76, "Caps Lock button on", "GameFontHighlight")
+		for i, L in ipairs(LAYERS) do
+			check(160 + (i - 1) * 64, -70, L.mod == "" and "Plain" or L.id, function() return not (DB.noCaps and DB.noCaps[L.id]) end,
+				function(v)
+					DB.noCaps = DB.noCaps or {}
+					DB.noCaps[L.id] = (not v) or nil
+					if not next(DB.noCaps) then DB.noCaps = nil end
+				end)
+		end
+		check(20, -100, "Edge buttons (E1, E2)", function() return not DB.noEdges end,
+			function(v) DB.noEdges = (not v) or nil end)
+		check(200, -100, "Wheel click button", function() return not DB.noWheel end,
+			function(v) DB.noWheel = (not v) or nil end)
+		check(20, -126, "Staggered keyboard rows", function() return DB.stagger end, function(v) DB.stagger = v or nil end)
+		text(20, -166, "Movement keys")
+		-- Which keys: one button cycles Key Bindings, WASD, ESDF (three states, so not boxes)
+		text(24, -190, "Which keys", "GameFontHighlight")
+		local MOVE_MODES = { false, "WASD", "ESDF" }
+		local moveCycle = button(150, -184, 160, "", function()
+			if InCombatLockdown() then say("after the fight.") return end
+			local at = 1
+			for i, m in ipairs(MOVE_MODES) do if (DB.moveKeys or false) == m then at = i end end
+			DB.moveKeys = MOVE_MODES[at % #MOVE_MODES + 1] or nil
+			port()
+			apply()
+		end)
+		controls[#controls + 1] = function() moveCycle:SetText(DB.moveKeys or "From Key Bindings") end
+		-- Arrows: how strong the movement arrows are (his ask, Nov 10: "make that an option we can change"); one button cycles
+		-- the steps, 30% the default. QuietHUD's fade multiplies on top (30% at his 0.6 Shown is 18% on screen).
+		text(24, -218, "Arrows", "GameFontHighlight")
+		local ARROW_STEPS = { 0.2, 0.3, 0.5, 0.7, 1 }
+		local arrowCycle = button(150, -212, 160, "", function()
+			local at = 2
+			for i, v in ipairs(ARROW_STEPS) do if math.abs((DB.arrowAlpha or 0.3) - v) < 0.01 then at = i end end
+			local v = ARROW_STEPS[at % #ARROW_STEPS + 1]
+			DB.arrowAlpha = (v ~= 0.3) and v or nil
+			matchLook()
+			if refreshOptions then refreshOptions() end
+		end)
+		controls[#controls + 1] = function()
+			arrowCycle:SetText(("%d%%"):format(math.floor((DB.arrowAlpha or 0.3) * 100 + 0.5)))
+		end
+
+		-- LOOK: the look, the bar art, the labels; then where fading lives (QuietHUD).
+		page = pages.look
 		-- Look: Default (your Action Bar 1's, BetterBlizzFrames' dark with it) or a colour look (the look block above). Six looks
 		-- are too many to step through one click at a time, so the button opens a short list, the game's own menu: any look in
 		-- two clicks, Default always on top (idea 8, decided by the commandments: clear, most intuitive). Without that menu it
@@ -2448,44 +2507,18 @@ local function toggleOptions(tab)
 		-- on the game's other bars (his "any way to turn the bar art off in wbars?", Nov 10)
 		check(20, -100, "Bar art (the faint wing in empty buttons)", function() return DB.barArt end,
 			function(v) DB.barArt = v or nil end)
-		check(20, -126, "Staggered keyboard rows", function() return DB.stagger end, function(v) DB.stagger = v or nil end)
-		check(20, -152, "Show the modifier in labels (sQ, cQ, aQ, h1)", function() return DB.mods end,
+		check(20, -126, "Show the modifier in labels (sQ, cQ, aQ, h1)", function() return DB.mods end,
 			function(v) DB.mods = v or nil end)
-		text(20, -194, "Movement keys")
-		-- Which keys: one button cycles Key Bindings, WASD, ESDF (three states, so not boxes)
-		text(24, -218, "Which keys", "GameFontHighlight")
-		local MOVE_MODES = { false, "WASD", "ESDF" }
-		local moveCycle = button(150, -212, 160, "", function()
-			if InCombatLockdown() then say("after the fight.") return end
-			local at = 1
-			for i, m in ipairs(MOVE_MODES) do if (DB.moveKeys or false) == m then at = i end end
-			DB.moveKeys = MOVE_MODES[at % #MOVE_MODES + 1] or nil
-			port()
-			apply()
-		end)
-		controls[#controls + 1] = function() moveCycle:SetText(DB.moveKeys or "From Key Bindings") end
-		-- Arrows: how strong the movement arrows are (his ask, Nov 10: "make that an option we can change"); one button cycles
-		-- the steps, 30% the default. QuietHUD's fade multiplies on top (30% at his 0.6 Shown is 18% on screen).
-		text(24, -248, "Arrows", "GameFontHighlight")
-		local ARROW_STEPS = { 0.2, 0.3, 0.5, 0.7, 1 }
-		local arrowCycle = button(150, -242, 160, "", function()
-			local at = 2
-			for i, v in ipairs(ARROW_STEPS) do if math.abs((DB.arrowAlpha or 0.3) - v) < 0.01 then at = i end end
-			local v = ARROW_STEPS[at % #ARROW_STEPS + 1]
-			DB.arrowAlpha = (v ~= 0.3) and v or nil
-			matchLook()
-			if refreshOptions then refreshOptions() end
-		end)
-		controls[#controls + 1] = function()
-			arrowCycle:SetText(("%d%%"):format(math.floor((DB.arrowAlpha or 0.3) * 100 + 0.5)))
-		end
-		-- The boxes the feature files add (ns.wb.optionRows, see ns.wb below), each on the tab it names (Extras when it
-		-- names none), under its group's heading, with its grey hint line under it; a row marked last goes under the others
-		-- of its tab. The row gets its box and label back (r.box, r.text: Profiles.lua makes its row out of them).
-		local at = { bars = low[pages.bars] or -70, held = -70, looks = -270, extras = -70 }
-		local headed = { looks = "Movement keys" }
+		-- The boxes the feature files add (ns.wb.optionRows, see ns.wb below), each on the tab it names (Alerts when it
+		-- names none; an old tab word goes where its things are now), under its group's heading, with its grey hint line under
+		-- it; a row marked last goes under the others of its tab, a row with a grid sits in the Bars grid instead (above). The
+		-- row gets its box and label back (r.box, r.text: Profiles.lua makes its row out of them). Snap comes after the
+		-- feature files' Bars rows, before Profiles.
+		local at = { bars = low[pages.bars] or -70, keys = low[pages.keys] or -70, look = low[pages.look] or -70, alerts = -70 }
+		local headed = { keys = "Movement keys" }
 		local function addRow(r)
-			local key = pages[r.tab] and r.tab or "extras"
+			local key = OLD_TABS[r.tab] or r.tab
+			if not pages[key] then key = "alerts" end
 			page = pages[key]
 			local y = at[key]
 			if r.group and r.group ~= headed[key] then
@@ -2502,21 +2535,28 @@ local function toggleOptions(tab)
 			end
 			at[key] = y
 		end
+		local rows = {}
+		for _, r in ipairs(ns.wb and ns.wb.optionRows or {}) do
+			if not r.grid then rows[#rows + 1] = r end
+		end
+		rows[#rows + 1] = { label = "Snap when moving bars (like Edit Mode)", tab = "bars",
+			get = function() return not DB.noSnap end,
+			set = function(v) DB.noSnap = (not v) or nil; if moving then drawGrid() end end }
 		for pass = 1, 2 do
-			for _, r in ipairs(ns.wb and ns.wb.optionRows or {}) do
+			for _, r in ipairs(rows) do
 				if (r.last and 2 or 1) == pass then addRow(r) end
 			end
 		end
 		-- (how each bar fades, shows on mouse over, with the whole HUD or lets clicks through: QuietHUD's Action bars page,
 		-- where each row is named after the WackyBars bars on it; one place for all of it)
-		page = pages.looks
-		text(24, at.looks - 12, "How bars fade and show: QuietHUD (if installed), Action bars page.", "GameFontHighlightSmall")
-		-- EXTRAS, under the feature files' rows: the pet bar (his "fine then make a button that does it", Nov 10 night: the
+		page = pages.look
+		text(24, at.look - 12, "How bars fade and show: QuietHUD (if installed), Action bars page.", "GameFontHighlightSmall")
+		-- KEYS, under the feature files' rows: the pet bar (his "fine then make a button that does it", Nov 10 night: the
 		-- demon that is out gets its missing abilities and commands back into its empty pet slots; ns.wb.fillPet, end of
 		-- this file)
-		page = pages.extras
-		text(24, at.extras - 12, "Pet bar", "GameFontHighlight")
-		button(150, at.extras - 6, 170, "Fill empty pet slots", function() if ns.wb.fillPet then ns.wb.fillPet() end end)
+		page = pages.keys
+		text(24, at.keys - 12, "Pet bar", "GameFontHighlight")
+		button(150, at.keys - 6, 170, "Fill empty pet slots", function() if ns.wb.fillPet then ns.wb.fillPet() end end)
 
 		-- The tabs, as QuietHUD's window has them: the game's top tabs after the portrait (plain buttons in the fallback
 		-- window, the open one greyed out).
@@ -2591,7 +2631,7 @@ local function toggleOptions(tab)
 		options:Hide()
 	end
 	if tab then -- (a tab's word: the window opens on it, or goes to it when it is open; the last tab stays for next time)
-		options.wbShowTab(tab)
+		options.wbShowTab(OLD_TABS[tab] or tab)
 		if not options:IsShown() then options:Show() end
 		refreshOptions()
 	elseif options:IsShown() then
@@ -2758,7 +2798,8 @@ SlashCmdList.WACKYBARS = function(msg)
 	if extra then extra(rest) return end
 	if cmd == "" or cmd == "options" then
 		toggleOptions()
-	elseif cmd == "bars" or cmd == "held" or cmd == "looks" or cmd == "extras" then
+	elseif cmd == "bars" or cmd == "keys" or cmd == "look" or cmd == "alerts"
+		or cmd == "held" or cmd == "looks" or cmd == "extras" then -- (the old words too: where their things are now)
 		toggleOptions(cmd) -- (the options, on that tab)
 	elseif cmd == "edit" then
 		WackyBars_ToggleEdit()
@@ -2795,16 +2836,17 @@ SlashCmdList.WACKYBARS = function(msg)
 		local words = {}
 		for w in pairs(ns.wb and ns.wb.slash or {}) do words[#words + 1] = w end
 		table.sort(words)
-		say("/wbars (options; bars, held, looks or extras opens that tab), move, edit, scale <n|auto>, stagger, reset, status, drift"
+		say("/wbars (options; bars, keys, look or alerts opens that tab), move, edit, scale <n|auto>, stagger, reset, status, drift"
 			.. (#words > 0 and (", " .. table.concat(words, ", ")) or ""))
 	end
 end
 
 -- For WackyBars' feature files, listed after this one in the TOC (the ideas he picked on Nov 10 night): what they may use
 -- and where they plug in, so each lives in a file of its own instead of editing this one. optionRows: a box each in /wbars
--- ({ label, get, set }, set runs out of a fight, then the bars are applied again; also tab = "bars", "held", "looks" or
--- "extras" (none: Extras), group = the heading it sits under on that tab, hint = a grey line under it, such as the /wbars
--- word that sets what the box can't, last = true to sit under its tab's other rows); slash: /wbars <word> = fn(rest);
+-- ({ label, get, set }, set runs out of a fight, then the bars are applied again; also tab = "bars", "keys", "look" or
+-- "alerts" (none: Alerts), group = the heading it sits under on that tab, hint = a grey line under it, such as the /wbars
+-- word that sets what the box can't, last = true to sit under its tab's other rows; grid = { "Shift", ... } puts the box in
+-- the Bars tab's Only while held column on those rows instead, gridNote = { [row] = a grey word after it }); slash: /wbars <word> = fn(rest);
 -- lookHooks: after each look update; applyHooks: after each apply (out of a fight, everything in place); modeHooks: after
 -- Move bars starts and after Move bars or Edit keys ends.
 ns.wb = {

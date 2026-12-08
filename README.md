@@ -142,20 +142,24 @@ is not faded. Pixel shift moves the bars. WackyBars has no fade settings of its 
   action bar button (LockMenu) is left alone.
 - **Options:** `/wbars` (or a key in Key Bindings, WackyBars; also Esc, Options, AddOns): a window with four tabs along
   the top, like QuietHUD's (Nov 26, his "we might have to make wbars menu better now": the one page had grown taller
-  than the screen). Move bars, Edit keys and Reset places (places and sizes) sit under every tab. `/wbars bars`, `held`,
-  `looks` or `extras` opens it on that tab; plain `/wbars` opens the tab you last had open.
-  - **Bars:** a box per bar (keyboard and mouse side by side, a row each for Plain, Shift, Ctrl, Alt; Hypershift under
-    them), a Caps Lock button box per row (the column was called Caps until the Caps bars came; unticked: the two-wide
-    Caps key is gone from that bar and its row closes up; Nov 13, Caps became his Interact key), Edge buttons (E1, E2)
-    and Wheel click button (on; off takes them out of every bar, for a mouse without them, and the bar closes up),
-    snap when moving bars.
-  - **Held keys and focus:** the bars that show only while a key is held (Hypershift, Shift and Ctrl, Alt), then the
-    Caps bars and the Focus keys, each with the `/wbars` word that sets its keys under the box.
-  - **Looks:** Look, Bar art, staggered rows, show the modifier in labels (`sQ`, `cQ`, `aQ`, `h1`; off by default, your
-    pick), then the movement keys together: which keys (Key Bindings, WASD, ESDF), Arrows, Movement keys as icons.
-  - **Extras:** Panic flash, Proc light, Ready shine, Interrupt nudge, Profiles, Fill empty pet slots.
-  - A feature file puts its box on a tab with `tab`, `group` (the heading), `hint` (a grey line under it) and `last` on
-    its `wb.optionRows` row; a row that names no tab lands on Extras.
+  than the screen; Dec 8, his "its a bit confusing and random": each tab answers one question now). Move bars, Edit keys
+  and Reset places (places and sizes) sit under every tab. `/wbars bars`, `keys`, `look` or `alerts` opens it on that
+  tab (the old `held`, `looks` and `extras` go where their things are now); plain `/wbars` opens the tab you last had open.
+  - **Bars** (which bars show, and when): Keyboard, Mouse and Only while held columns over a row each for Plain, Shift,
+    Ctrl, Alt and Hypershift. Shift and Ctrl share one Only while held setting (a box on each row); Alt's is the keyboard
+    bar's; hovering one names it in full. Then the Focus bars (hold Caps and your keys cast on your focus, the
+    `/wbars capskey` word under it), Snap when moving bars, Profiles.
+  - **Keys** (what buttons the bars have, what your keys do): Caps Lock button on, a box per keyboard bar (unticked: the
+    two-wide Caps key is gone from that bar and its row closes up; Nov 13, Caps became his Interact key); Edge buttons
+    (E1, E2) and Wheel click button (on; off takes them out of every bar, for a mouse without them, and the bar closes
+    up); Staggered keyboard rows; the movement keys together (which keys: Key Bindings, WASD, ESDF; Arrows; Movement keys
+    as icons); Focus keys with its `/wbars focuskeys` word; Fill empty pet slots.
+  - **Look:** Look, Bar art, show the modifier in labels (`sQ`, `cQ`, `aQ`, `h1`; off by default, your pick), and where
+    fading lives (QuietHUD's Action bars page).
+  - **Alerts:** Panic flash, Proc light, Ready shine, Interrupt nudge, a grey line under each saying when it lights up.
+  - A feature file puts its box on a tab with `tab` (`bars`, `keys`, `look`, `alerts`; none: Alerts), `group` (the
+    heading), `hint` (a grey line under it) and `last` on its `wb.optionRows` row; `grid` puts it in the Bars tab's Only
+    while held column on those rows instead (`gridNote`: a grey word after it).
   Switching Caps, the edges, the wheel click or the stagger on or off leaves the other keys where they are on the
   screen: the bar's place moves instead (Nov 19; before, they slid over by a key, into the bar beside). Those switches
   are the same in every profile, so each saved profile's places move the same way (Nov 23).

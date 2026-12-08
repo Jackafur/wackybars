@@ -240,7 +240,7 @@ events:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 -- The box in /wbars (on unless you untick it; changed out of a fight only, so nothing is pulsing then).
 wb.optionRows[#wb.optionRows + 1] = {
-	label = "Panic flash (escape spells pulse under 30% health)",
+	label = "Panic flash", tab = "alerts", hint = "Under 30% health: your escape spells pulse.",
 	get = on,
 	set = function(v) wb.db().noPanic = (not v) or nil end,
 }

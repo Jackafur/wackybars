@@ -167,7 +167,7 @@ events:SetScript("OnEvent", function()
 end)
 
 wb.optionRows[#wb.optionRows + 1] = {
-	label = "Ready shine (a big cooldown's button shines once when it comes back)",
+	label = "Ready shine", tab = "alerts", hint = "A big cooldown comes back: its button shines once.",
 	get = on,
 	set = function(v) wb.db().noReady = (not v) or nil end,
 }

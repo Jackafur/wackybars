@@ -139,7 +139,7 @@ events:SetScript("OnEvent", function(_, event, unit)
 end)
 
 wb.optionRows[#wb.optionRows + 1] = {
-	label = "Interrupt nudge (your target casts: the spells that stop it pulse)",
+	label = "Interrupt nudge", tab = "alerts", hint = "Your enemy target casts: the spells that can stop it pulse.",
 	get = on,
 	set = function(v) wb.db().noNudge = (not v) or nil end,
 }

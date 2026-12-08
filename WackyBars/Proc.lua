@@ -197,7 +197,7 @@ end)
 events:RegisterEvent("PLAYER_LOGIN")
 
 wb.optionRows[#wb.optionRows + 1] = {
-	label = "Proc light (Revelation up: the spells to spend it on pulse)",
+	label = "Proc light", tab = "alerts", hint = "Revelation up (warlock): the spells to spend it on pulse.",
 	get = on,
 	set = function(v)
 		wb.db().procLight = v and true or nil
