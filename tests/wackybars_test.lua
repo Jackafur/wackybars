@@ -2141,6 +2141,43 @@ do
 	A.cooldown:Clear()
 	check("... the box in /wbars unticked: nothing shines", not glowOn(A))
 	DB.noReady = nil
+	-- The game's own global cooldown flag (KeyUI read, Dec 8): a big cooldown with under 3 s left when its sweep starts (after
+	-- a /reload or a loading screen) still shines; a sweep the game calls the global cooldown never does.
+	local cds = {}
+	C_ActionBar.GetActionCooldown = function(slot) return cds[slot] or { isActive = false, isEnabled = true } end
+	stopAll()
+	cds[slotOf(A)] = { isActive = true, isEnabled = true, isOnGCD = false }
+	now = 600
+	A.cooldown:SetCooldown(482, 120) -- (2 s left)
+	now = 602
+	A.cooldown:Clear()
+	check("GCD flag: Death Coil back 2 s after a /reload (the game: not the global cooldown): it shines", glowOn(A) ~= nil)
+	stopAll()
+	cds[slotOf(A)] = { isActive = true, isEnabled = true, isOnGCD = true }
+	now = 700
+	A.cooldown:SetCooldown(700, 1.5)
+	now = 701.5
+	A.cooldown:Clear()
+	check("... a sweep the game calls the global cooldown: nothing", not glowOn(A))
+	cds[slotOf(A)] = { isActive = false, isEnabled = true, isOnGCD = false }
+	now = 800
+	A.cooldown:SetCooldown(800, 1.5)
+	now = 801.5
+	A.cooldown:Clear()
+	check("... the game's flag without a running cooldown is not taken: the 3 s rule", not glowOn(A))
+	C_ActionBar.GetActionCooldown = function() error("not a valid action slot") end
+	now = 900
+	A.cooldown:SetCooldown(900, 1.5)
+	now = 901.5
+	A.cooldown:Clear()
+	local shortShone = glowOn(A) ~= nil
+	now = 1000
+	A.cooldown:SetCooldown(1000, 120)
+	now = 1120
+	A.cooldown:Clear()
+	check("... the game's answer failing: the 3 s rule, no error", not shortShone and glowOn(A) ~= nil and #M.errors == 0)
+	stopAll()
+	C_ActionBar.GetActionCooldown = nil
 	-- Interrupt nudge
 	stopAll()
 	local enemy = true

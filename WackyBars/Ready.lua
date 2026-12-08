@@ -5,7 +5,11 @@
 -- How it knows a cooldown came back without reading it (the game hides cooldowns from addons in a fight): it watches the
 -- cooldown sweep on the button. The sweep is handed to a sweep of WackyBars' own that draws nothing (the game's numbers passed
 -- on, never looked at); when that one runs out, or the button's sweep is cleared, the cooldown is over. A sweep that ran less
--- than 3 seconds was the global cooldown and is skipped.
+-- than 3 seconds was the global cooldown and is skipped, unless the game said it was not (KeyUI read, Dec 8: when the sweep is
+-- set, C_ActionBar.GetActionCooldown's isOnGCD, a flag the game never hides, taken only while that cooldown runs). So a big
+-- cooldown with under 3 s left after a /reload or a loading screen still shines. The flag only adds those: a sweep of 3 s or
+-- more shines as before, whatever it says. (Blizzard: trust it on SPELL_UPDATE_COOLDOWN; the library sets action buttons'
+-- sweeps on ACTIONBAR_UPDATE_COOLDOWN, which the game fires with it. Not seen in game yet.)
 -- Names not on the Forever client never light anything; not checked on Forever: Shadowburn, Amplify Curse, Cold Snap,
 -- Presence of Mind, Arcane Power, Combustion, Preparation, Readiness, Deterrence, Repentance.
 -- Cost: nothing runs on its own: a few lines when a button's sweep starts or ends, then the game's animation. No OnUpdate.
@@ -100,9 +104,19 @@ end
 -- Each button's sweep, followed: when it started (the first time it was set since it last ended) and WackyBars' copy of it.
 local watched = {} -- (a button's cooldown widget: { b = button, mirror = WackyBars' sweep, since = GetTime() or nil })
 local function ended(w)
-	local since = w.since
-	w.since = nil
-	if since and GetTime() - since >= MIN then shine(w.b) end
+	local since, gcd = w.since, w.gcd
+	w.since, w.gcd = nil, nil
+	if since and (gcd == false or GetTime() - since >= MIN) then shine(w.b) end
+end
+-- What the game says about the button's cooldown now: false = a real cooldown, true = the global cooldown, nil = no word.
+local function gcdFlag(b)
+	local AB = C_ActionBar
+	if not (AB and AB.GetActionCooldown and b.GetAction) then return nil end
+	local kind, slot = b:GetAction()
+	if kind ~= "action" or type(slot) ~= "number" then return nil end
+	local ok, info = pcall(AB.GetActionCooldown, slot)
+	if not (ok and type(info) == "table" and info.isActive == true) then return nil end
+	if info.isOnGCD == true then return true elseif info.isOnGCD == false then return false end
 end
 local function watch(b)
 	local cd = b.cooldown
@@ -118,7 +132,13 @@ local function watch(b)
 	if m.SetHideCountdownNumbers then m:SetHideCountdownNumbers(true) end
 	m:SetScript("OnCooldownDone", function() ended(w) end)
 	w.mirror = m
-	local function started() if not w.since then w.since = GetTime() end end
+	local function started()
+		if not w.since then w.since = GetTime() end
+		if on() then -- (the last word counts: a global cooldown sweep the spell's own cooldown takes over)
+			local g = gcdFlag(b)
+			if g ~= nil then w.gcd = g end
+		end
+	end
 	-- (the game's numbers are handed on as they are: the widget takes them without Lua looking at them)
 	hooksecurefunc(cd, "SetCooldown", function(_, ...)
 		started()
