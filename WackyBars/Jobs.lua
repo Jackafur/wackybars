@@ -200,13 +200,25 @@ wb.optionRows[#wb.optionRows + 1] = {
 -- mana, can't cast: the audit's 8). Cost: a pass after each apply and on a macro change, one button per library update.
 local MACRO_PICS = { SelfDevour = DIR .. "selfdevour",
 	Devour = "Interface\\Icons\\Spell_Nature_Purge" } -- (the game's own Devour Magic icon, with no Felhunter out too)
+-- The mount picture (his "make it cooler", Dec 9): a Felsteed's head in purple fire charging across the Alt bar's Space key,
+-- drawn wide (4 : 1, tools\make_mount.py) for his mount macro there. Any class, any capitals ("mount", "Mount"). Many people
+-- have a macro named Mount, so it shows only with its box ticked (off by default: his rules never reach other players).
+local MOUNT_PIC = { file = DIR .. "mount", aspect = 4 }
 local macroPics = {}
+local listening -- (true while some picture can show: a warlock, or the mount box ticked; see listen below)
 local function macroRefresh(b)
+	local p = macroPics[b]
+	if not listening then
+		if p then p:Hide() end
+		return
+	end
 	local kind, slot
 	if b.GetAction then kind, slot = b:GetAction() end -- (the library's own: the slot it shows now, paged bars too)
 	local name = kind == "action" and type(slot) == "number" and ns.ab.text(slot)
 	local file = name and MACRO_PICS[name]
-	local p = macroPics[b]
+	local aspect = 1 -- (the picture's width over its height)
+	local DB = wb.db()
+	if not file and name and DB and DB.mountPic and name:lower() == "mount" then file, aspect = MOUNT_PIC.file, MOUNT_PIC.aspect end
 	if not file then
 		if p then p:Hide() end
 		return
@@ -224,27 +236,52 @@ local function macroRefresh(b)
 	end
 	p:SetTexture(file)
 	p.wbIcon = file
+	-- (cut to the button's shape, never squashed: a band across the middle when the button is wider than the picture, a
+	-- slice down the middle when a wide picture sits on a narrower button)
 	local w, h = b:GetWidth(), b:GetHeight()
-	if w and h and h > 0 and w > h then p:SetTexCoord(0, 1, 0.5 - h / w / 2, 0.5 + h / w / 2) else p:SetTexCoord(0, 1, 0, 1) end
+	local shape = (w and h and h > 0) and w / h or aspect
+	if shape > aspect then
+		local band = aspect / shape
+		p:SetTexCoord(0, 1, 0.5 - band / 2, 0.5 + band / 2)
+	elseif shape < aspect and aspect > 1 then
+		local band = shape / aspect
+		p:SetTexCoord(0.5 - band / 2, 0.5 + band / 2, 0, 1)
+	else
+		p:SetTexCoord(0, 1, 0, 1)
+	end
 	local icon = type(b.icon) == "table" and b.icon or nil -- (the icon's tint as it is now; the hooks above follow it after)
 	if icon and icon.GetVertexColor then p:SetVertexColor(icon:GetVertexColor()) end
 	if icon and icon.IsDesaturated then p:SetDesaturated(icon:IsDesaturated() and true or false) end
 	p:Show()
 end
-local function macroRefreshAll() for _, b in ipairs(wb.buttons) do macroRefresh(b) end end
-wb.applyHooks[#wb.applyHooks + 1] = macroRefreshAll
 local macroWatch = CreateFrame("Frame")
 macroWatch.wbJobs = true
--- (both are warlock macros: only a warlock listens, so nobody else runs any of it)
+-- (SelfDevour and Devour are warlock macros, the mount picture is a box: anyone else listens to nothing and runs none of
+-- it. Looked at again after each apply, so ticking the box takes effect at once)
 local classFile
 if UnitClass then classFile = select(2, UnitClass("player")) end
-if classFile == "WARLOCK" then
-	macroWatch:RegisterEvent("UPDATE_MACROS") -- (a macro renamed: its slot did not change, so the library says nothing)
-	macroWatch:SetScript("OnEvent", macroRefreshAll)
-	wb.updateHooks[#wb.updateHooks + 1] = function(b) macroRefresh(b) end
-else
-	macroRefresh = function(b) if macroPics[b] then macroPics[b]:Hide() end end
+local function listen()
+	local DB = wb.db()
+	local on = classFile == "WARLOCK" or (DB and DB.mountPic and true) or false
+	if on == listening then return end
+	listening = on
+	-- (a macro renamed: its slot did not change, so the library says nothing)
+	if on then macroWatch:RegisterEvent("UPDATE_MACROS") else macroWatch:UnregisterEvent("UPDATE_MACROS") end
 end
+local function macroRefreshAll()
+	listen()
+	for _, b in ipairs(wb.buttons) do macroRefresh(b) end
+end
+wb.applyHooks[#wb.applyHooks + 1] = macroRefreshAll
+macroWatch:SetScript("OnEvent", macroRefreshAll)
+wb.updateHooks[#wb.updateHooks + 1] = function(b) if listening or macroPics[b] then macroRefresh(b) end end
+
+wb.optionRows[#wb.optionRows + 1] = {
+	label = "Burning steed on a macro named Mount",
+	tab = "look", hint = "A picture drawn wide, for a mount macro on the Alt bar's Space key.",
+	get = function() local DB = wb.db() return DB and DB.mountPic and true or false end,
+	set = function(v) wb.db().mountPic = v and true or nil end,
+}
 
 ns.wb.jobs = { list = JOBS, showing = showing, pic = function(b) return pics[b] end, macroPic = function(b) return macroPics[b] end, macroWatch = macroWatch,
 	tag = function(b) return tags[b] end } -- (for the tests)

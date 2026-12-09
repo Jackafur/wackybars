@@ -102,6 +102,8 @@ Assist Target (crosshairs) and the raid markers (the game's own). Only a picture
 
 A macro named `SelfDevour` (Devour Magic on yourself) shows WackyBars' own picture on its bar button. A macro named `Devour` shows Devour Magic's icon, Felhunter out or not.
 
+A macro named `Mount` (any capitals, any class) can show a burning steed drawn wide for the Alt bar's Space key: tick **Burning steed on a macro named Mount** on the Look tab of `/wbars` (off by default). The picture is cut to the button's shape, never squashed. Redraw it with `tools/make_mount.py WackyBars/icons <preview folder>`.
+
 **Pet keys:** a key bound to a pet bar key in Key Bindings (Alt + F1 to F10 on the Alt mouse bar, say) shows the game's own
 pet button for it: the right abilities for whatever pet is out, autocast and cooldowns as on the game's bar, shown only
 with a pet (the spot keeps an empty slot otherwise, also when the pet has nothing in that slot). The other buttons of that bar stay action buttons. While any pet button sits on a WackyBars bar the game's pet

@@ -2973,6 +2973,36 @@ do -- a macro named SelfDevour shows our picture
 	name = "Shoot"
 	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
 	check("... gone when the slot holds another macro", p and not p.__shown)
+
+	-- the mount picture (Dec 9): only with its box ticked, any capitals, cut to the button's shape
+	name = "mount"
+	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
+	check("a macro named mount, box off (the default): no picture, nobody else's Mount macro changes",
+		DB.mountPic == nil and not p.__shown)
+	local row
+	for _, r in ipairs(wbNs.wb.optionRows) do if r.label:find("macro named Mount", 1, true) then row = r end end
+	check("... the box sits on the Look tab", row and row.tab == "look")
+	row.set(true)
+	rawset(p, "SetTexCoord", function(t, ...) t.__coord = { ... } end)
+	rawset(b, "GetWidth", function() return 45 end)
+	rawset(b, "GetHeight", function() return 45 end)
+	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
+	local c = p.__coord or {}
+	check("... box ticked: the burning steed, on a square button the middle of the wide picture",
+		p.__shown and p.wbIcon:find("mount", 1, true) and math.abs(c[1] - 0.375) < 0.001 and math.abs(c[2] - 0.625) < 0.001
+		and c[3] == 0 and c[4] == 1)
+	name = "Mount"
+	rawset(b, "GetWidth", function() return 45 * 4 + 3 * 4 end) -- (a Space key: 4 wide with its gaps)
+	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
+	c = p.__coord or {}
+	check("... \"Mount\" too, and on a Space key a band across the middle, nothing squashed",
+		p.__shown and c[1] == 0 and c[2] == 1 and c[3] > 0 and c[3] < 0.05 and math.abs(c[3] + c[4] - 1) < 0.001)
+	row.set(false)
+	jobs.macroWatch.__scripts.OnEvent(jobs.macroWatch, "UPDATE_MACROS")
+	check("... box off again: gone", not p.__shown)
+	rawset(b, "GetWidth", nil)
+	rawset(b, "GetHeight", nil)
+	rawset(p, "SetTexCoord", nil)
 	C_ActionBar.GetActionText = function() end
 end
 
