@@ -209,7 +209,10 @@ local listening -- (true while some picture can show: a warlock, or the mount bo
 local function macroRefresh(b)
 	local p = macroPics[b]
 	if not listening then
-		if p then p:Hide() end
+		if p then
+			p:Hide()
+			if p.wbHid and type(b.icon) == "table" then b.icon:SetAlpha(1) p.wbHid = nil end
+		end
 		return
 	end
 	local kind, slot
@@ -219,8 +222,12 @@ local function macroRefresh(b)
 	local aspect = 1 -- (the picture's width over its height)
 	local DB = wb.db()
 	if not file and name and DB and DB.mountPic and name:lower() == "mount" then file, aspect = MOUNT_PIC.file, MOUNT_PIC.aspect end
+	local under = type(b.icon) == "table" and b.icon or nil
 	if not file then
-		if p then p:Hide() end
+		if p then
+			p:Hide()
+			if under and p.wbHid then under:SetAlpha(1) p.wbHid = nil end
+		end
 		return
 	end
 	if not p then
@@ -252,6 +259,9 @@ local function macroRefresh(b)
 	local icon = type(b.icon) == "table" and b.icon or nil -- (the icon's tint as it is now; the hooks above follow it after)
 	if icon and icon.GetVertexColor then p:SetVertexColor(icon:GetVertexColor()) end
 	if icon and icon.IsDesaturated then p:SetDesaturated(icon:IsDesaturated() and true or false) end
+	-- (Dec 9, his "it's merging three different icons": with the bar faded, the game's own macro icon showed through the
+	-- picture, a /castrandom one changing too. The icon under it goes clear while the picture shows, back when it goes)
+	if under and under.SetAlpha then under:SetAlpha(0) p.wbHid = true end
 	p:Show()
 end
 local macroWatch = CreateFrame("Frame")
