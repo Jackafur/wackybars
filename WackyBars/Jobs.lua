@@ -236,7 +236,12 @@ local function macroRefresh(b)
 		p:SetAllPoints(icon or b)
 		if b.IconMask and p.AddMaskTexture then p:AddMaskTexture(b.IconMask) end
 		if icon then -- (the library tints the icon it covers: the picture takes the same)
-			hooksecurefunc(icon, "SetVertexColor", function(_, ...) p:SetVertexColor(...) end)
+			-- (colour only: a texture's alpha is its vertex alpha, and the icon under the picture is kept at 0, Dec 9: copying the
+			-- fourth value made the picture go clear after its first update, his "it shows once and then never again")
+			hooksecurefunc(icon, "SetVertexColor", function(self, r, g, bl)
+				p:SetVertexColor(r, g, bl)
+				if p.wbHid and p:IsShown() then self:SetAlpha(0) end
+			end)
 			if icon.SetDesaturated then hooksecurefunc(icon, "SetDesaturated", function(_, v) p:SetDesaturated(v) end) end
 		end
 		macroPics[b] = p
@@ -257,7 +262,7 @@ local function macroRefresh(b)
 		p:SetTexCoord(0, 1, 0, 1)
 	end
 	local icon = type(b.icon) == "table" and b.icon or nil -- (the icon's tint as it is now; the hooks above follow it after)
-	if icon and icon.GetVertexColor then p:SetVertexColor(icon:GetVertexColor()) end
+	if icon and icon.GetVertexColor then local r, g, bl = icon:GetVertexColor() p:SetVertexColor(r, g, bl, 1) end
 	if icon and icon.IsDesaturated then p:SetDesaturated(icon:IsDesaturated() and true or false) end
 	-- (Dec 9, his "it's merging three different icons": with the bar faded, the game's own macro icon showed through the
 	-- picture, a /castrandom one changing too. The icon under it goes clear while the picture shows, back when it goes)
