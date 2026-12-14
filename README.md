@@ -144,7 +144,7 @@ is not faded. Pixel shift moves the bars. WackyBars has no fade settings of its 
   action bar button (LockMenu) is left alone.
 - **Options:** `/wbars` (or a key in Key Bindings, WackyBars; also Esc, Options, AddOns): a window with four tabs along
   the top, like QuietHUD's (Nov 26, his "we might have to make wbars menu better now": the one page had grown taller
-  than the screen; Dec 8, his "its a bit confusing and random": each tab answers one question now). Move bars, Edit keys
+  than the screen; each tab answers one question). Move bars, Edit keys
   and Reset places (places and sizes) sit under every tab. `/wbars bars`, `keys`, `look` or `alerts` opens it on that
   tab (the old `held`, `looks` and `extras` go where their things are now); plain `/wbars` opens the tab you last had open.
   - **Bars** (which bars show, and when): Keyboard, Mouse and Only while held columns over a row each for Plain, Shift,
